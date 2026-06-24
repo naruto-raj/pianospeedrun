@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>REFLEX · MIDI bridge</title>
+<style>
+  :root{--bg:#0B0D12;--ink:#E8EDF5;--muted:#717D90;--line:#28303F;--cyan:#35E0E8;--green:#5BE08A;--red:#FF5D6A;--mono:ui-monospace,"SF Mono",Menlo,monospace}
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;background:radial-gradient(900px 500px at 50% -10%,#181E2A,var(--bg) 58%);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;display:flex;align-items:center;justify-content:center;padding:24px}
+  .card{width:100%;max-width:440px;text-align:center}
+  .brand{font-weight:800;letter-spacing:.24em;font-size:14px;color:var(--muted);margin-bottom:6px}
+  .brand b{color:var(--cyan)}
+  h1{font-size:22px;margin:0 0 6px}
+  p{color:var(--muted);font-size:14px;line-height:1.6;margin:0 auto 22px;max-width:360px}
+  .rows{display:flex;flex-direction:column;gap:10px;text-align:left}
+  .row{display:flex;align-items:center;justify-content:space-between;background:#141821;border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+  .row .k{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+  .row .v{font-family:var(--mono);font-weight:700;font-size:15px}
+  .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--red);box-shadow:0 0 9px var(--red);margin-right:8px;vertical-align:middle;transition:.2s}
+  .dot.on{background:var(--green);box-shadow:0 0 9px var(--green)}
+  .note{font-family:var(--mono);font-size:46px;font-weight:700;color:var(--muted);margin:20px 0 6px;transition:color .08s}
+  .note.flash{color:var(--cyan)}
+  .hint{font-size:12px;color:var(--muted);margin-top:18px;line-height:1.6}
+  .hint b{color:var(--ink)}
+  .hint.err{color:var(--red)}
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="brand"><b>◈</b> REFLEX</div>
+  <h1>MIDI bridge</h1>
+  <p>Keep this tab open on the machine your P-145 is plugged into. It forwards every note you play to the trainer on your other device.</p>
+
+  <div class="note" id="note">—</div>
+
+  <div class="rows">
+    <div class="row"><span class="k">MIDI device</span><span class="v" id="midi"><span class="dot" id="midiDot"></span><span id="midiTxt">none</span></span></div>
+    <div class="row"><span class="k">Bridge link</span><span class="v" id="link"><span class="dot" id="linkDot"></span><span id="linkTxt">connecting…</span></span></div>
+    <div class="row"><span class="k">Notes sent</span><span class="v" id="count">0</span></div>
+  </div>
+
+  <div class="hint" id="hint">On the iPad, open this server's address in <b>Safari</b> and press Start. Notes you play here appear there.</div>
+</div>
+
+<script>
+"use strict";
+const SHARP=["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
+const midiName=n=>SHARP[((n%12)+12)%12]+(Math.floor(n/12)-1);
+const $=id=>document.getElementById(id);
+let ws=null, sent=0, ready=false, midiInputs=0;
+const SERVED = location.protocol==="http:" || location.protocol==="https:";
+
+function setLink(on){ $("linkDot").classList.toggle("on",on); $("linkTxt").textContent=on?"connected":"reconnecting…"; ready=on; }
+function setHint(){
+  if(SERVED){
+    $("hint").classList.remove("err");
+    $("hint").innerHTML=`On the iPad, open <b>${location.origin}</b> in Safari and press Start.`;
+  }else{
+    $("hint").classList.add("err");
+    $("hint").innerHTML='This page was opened as a file, so it cannot reach the iPad. Open <b>http://localhost:8000/bridge.html</b> in Chrome on this Mac.';
+    $("linkTxt").textContent="open via http";
+  }
+}
+setHint();
+async function postBridge(payload){
+  if(!SERVED) return false;
+  try{
+    const r=await fetch("/api/bridge",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+    return r.ok;
+  }catch(e){ return false; }
+}
+function sendMeta(){
+  const payload={bridge:true,midiInputs};
+  if(ws && ws.readyState===1) ws.send(JSON.stringify(payload));
+  else postBridge(payload);
+}
+function connect(){
+  if(!SERVED) return;
+  const proto=location.protocol==="https:"?"wss":"ws";
+  try{ ws=new WebSocket(proto+"://"+location.host+"/ws"); }
+  catch(e){ setTimeout(connect,1500); return; }
+  ws.onopen=()=>{ setLink(true); sendMeta(); };
+  ws.onclose=()=>{ setLink(false); setTimeout(connect,1500); };
+  ws.onerror=()=>{ try{ws.close();}catch(e){} };
+}
+connect();
+setInterval(sendMeta,2000);
+
+async function send(note){
+  const payload={bridge:true,midiInputs,note};
+  let delivered=false;
+  if(ws && ws.readyState===1){ ws.send(JSON.stringify(payload)); delivered=true; }
+  else delivered=await postBridge(payload);
+  if(delivered){ sent++; $("count").textContent=sent; }
+  const el=$("note"); el.textContent=midiName(note); el.classList.add("flash"); setTimeout(()=>el.classList.remove("flash"),140);
+}
+
+function bindMIDI(a){
+  let c=0;
+  for(const i of a.inputs.values()){ i.onmidimessage=e=>{ const [s,n,v]=e.data; if((s&0xf0)===0x90 && v>0) send(n); }; c++; }
+  midiInputs=c;
+  $("midiDot").classList.toggle("on",c>0);
+  $("midiTxt").textContent=c>0?(c+" connected"):"none — plug in & allow";
+  sendMeta();
+}
+if(navigator.requestMIDIAccess){
+  navigator.requestMIDIAccess({sysex:false}).then(a=>{ bindMIDI(a); a.onstatechange=()=>bindMIDI(a); })
+  .catch(()=>{ $("midiTxt").textContent="blocked — allow MIDI & reload"; });
+}else{
+  $("midiTxt").textContent="no Web MIDI — use Chrome/Edge";
+}
+</script>
+</body>
+</html>

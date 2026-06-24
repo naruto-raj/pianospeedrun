@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no, maximum-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="REFLEX">
+<meta name="theme-color" content="#0B0D12">
+<link rel="apple-touch-icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAIAAACyr5FlAAADP0lEQVR4nO3dQU7bQBiG4VCxQ2y66R2QuFWP1VshcYfeogskVCV8kBDb843zPOsoGWle/45FxNw9PP48wEd+jF4AvcRBJA4icRCJg0gcROIgEgeROIjEQSQOInEQiYNIHETiIBIHkTiIxEEkDiJxEImDSBxE4iASB5E4iMRBJA4icRCJg0gcROIgEgeROIjut/mYv3+eznnZr9+va6+E85kcROIgEgeROIjEQbTR08pcnl4+fmh6fT7rmWs3TI4LPL28pm52SRwXu51ExPFNt9CHOL5v9yNEHNfacSLiWMYuE7lzpMapK7d5N0+8JsfydjNFxLGWHfQhjhXNPkLEsbp5ExHHRmZMRBybmisRcQwwSyLiGKa/D3GMVD5CxDFebSLiaFGYiDiIxEEkDiJxFGn7W784iMRBJA4icRCJg0gcROJo0fYcexAHnxDHBQov7lWJ4zKvz0+3k4g4vuNG+hDHN93CCBHHVfadiDgWcH0inYWJYzH7myLiWNieEhHHKvbRhzjWsoMRIo51TZ2IOLYwaSLi2E5KpLYbcWytNoVT4hhglruMOIbpT0QcgzX3IQ4icRCJg0gcROIgEgeROIjEQSQOInEQiYNIHETiIBIHkTiIxEEkDiJxEImDSBxE96MXsJgvjzlq/ilvp4njuPTQq6PXa+VLU8axyFlob28ikU/MFMca5+O9v6dKTk3zhXTtkxPbTmZsMMHk2Gzb3GiOtE+O7S9oI+RddRz2aazeOJQxXGkcymjQGIcyStTFoYwedXHQoysOY6NKVxxUEQdRURzuKW2K4qCNOIjEQSQOInGc6wZ/5yEOoqI4mi/N5rWtpygO2oiDqCuOzunduaoNdMVBlbo42i7TtvVsqS6OQ9N+9KxkiMY4Dh270rCGsUrjOIzeG2UcmuM4jNshZbypjuMwYp+U8e7u4fHn6DWcZYPficniSPvkeLf2zinj1DST438LThFNfGLKON5cmYgsvjRxHEf8N8HF7ScOFjfNF1K2Jw4icRCJg0gcROIgEgeROIjEQSQOInEQiYNIHETiIBIHkTiIxEEkDiJxEImDSBxE4iASB5E4iMRBJA4icRCJg0gcROIgEgeROIj+AQt+t6TvVJ96AAAAAElFTkSuQmCC">
+<link rel="manifest" href='data:application/json,{"name":"REFLEX","short_name":"REFLEX","display":"standalone","background_color":"%230B0D12","theme_color":"%230B0D12","icons":[{"src":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAIAAACyr5FlAAADP0lEQVR4nO3dQU7bQBiG4VCxQ2y66R2QuFWP1VshcYfeogskVCV8kBDb843zPOsoGWle/45FxNw9PP48wEd+jF4AvcRBJA4icRCJg0gcROIgEgeROIjEQSQOInEQiYNIHETiIBIHkTiIxEEkDiJxEImDSBxE4iASB5E4iMRBJA4icRCJg0gcROIgEgeROIjut/mYv3+eznnZr9+va6+E85kcROIgEgeROIjEQbTR08pcnl4+fmh6fT7rmWs3TI4LPL28pm52SRwXu51ExPFNt9CHOL5v9yNEHNfacSLiWMYuE7lzpMapK7d5N0+8JsfydjNFxLGWHfQhjhXNPkLEsbp5ExHHRmZMRBybmisRcQwwSyLiGKa/D3GMVD5CxDFebSLiaFGYiDiIxEEkDiJxFGn7W784iMRBJA4icRCJg0gcROJo0fYcexAHnxDHBQov7lWJ4zKvz0+3k4g4vuNG+hDHN93CCBHHVfadiDgWcH0inYWJYzH7myLiWNieEhHHKvbRhzjWsoMRIo51TZ2IOLYwaSLi2E5KpLYbcWytNoVT4hhglruMOIbpT0QcgzX3IQ4icRCJg0gcROIgEgeROIjEQSQOInEQiYNIHETiIBIHkTiIxEEkDiJxEImDSBxE96MXsJgvjzlq/ilvp4njuPTQq6PXa+VLU8axyFlob28ikU/MFMca5+O9v6dKTk3zhXTtkxPbTmZsMMHk2Gzb3GiOtE+O7S9oI+RddRz2aazeOJQxXGkcymjQGIcyStTFoYwedXHQoysOY6NKVxxUEQdRURzuKW2K4qCNOIjEQSQOInGc6wZ/5yEOoqI4mi/N5rWtpygO2oiDqCuOzunduaoNdMVBlbo42i7TtvVsqS6OQ9N+9KxkiMY4Dh270rCGsUrjOIzeG2UcmuM4jNshZbypjuMwYp+U8e7u4fHn6DWcZYPficniSPvkeLf2zinj1DST438LThFNfGLKON5cmYgsvjRxHEf8N8HF7ScOFjfNF1K2Jw4icRCJg0gcROIgEgeROIjEQSQOInEQiYNIHETiIBIHkTiIxEEkDiJxEImDSBxE4iASB5E4iMRBJA4icRCJg0gcROIgEgeROIj+AQt+t6TvVJ96AAAAAElFTkSuQmCC","sizes":"180x180","type":"image/png"}]}'>
+<title>REFLEX</title>
+<style>
+  :root{
+    --bg:#0B0D12; --panel:#141821; --panel2:#1B2130; --line:#28303F;
+    --ink:#E8EDF5; --muted:#717D90; --staff:#8089A0;
+    --cyan:#35E0E8; --amber:#F4A93C; --green:#5BE08A; --red:#FF5D6A;
+    --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+    --sys:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  html,body{margin:0; height:100%}
+  body{
+    background:radial-gradient(1100px 620px at 50% -14%, #181E2A 0%, var(--bg) 56%);
+    color:var(--ink); font-family:var(--sys);
+    -webkit-user-select:none; user-select:none; touch-action:manipulation;
+    overscroll-behavior:none; -webkit-font-smoothing:antialiased;
+    padding:max(14px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));
+    display:flex; flex-direction:column; align-items:center;
+  }
+  .wrap{width:100%; max-width:760px; display:flex; flex-direction:column; gap:13px}
+
+  header{display:flex; align-items:center; justify-content:space-between}
+  .brand{font-weight:800; letter-spacing:.22em; font-size:16px; display:flex; align-items:center; gap:9px}
+  .brand .mk{color:var(--cyan)}
+  .status{display:flex; align-items:center; gap:7px; font-size:12px; color:var(--muted); font-family:var(--mono)}
+  .dot{width:9px; height:9px; border-radius:50%; background:var(--red); box-shadow:0 0 9px var(--red); transition:.3s}
+  .dot.on{background:var(--green); box-shadow:0 0 9px var(--green)}
+
+  .mastery .top{display:flex; justify-content:space-between; font-size:11px; letter-spacing:.13em; text-transform:uppercase; color:var(--muted); margin-bottom:6px}
+  .mastery .top b{color:var(--cyan); font-family:var(--mono); letter-spacing:0}
+  .track{height:7px; background:var(--panel2); border-radius:99px; overflow:hidden}
+  .fill{height:100%; width:0%; border-radius:99px; background:linear-gradient(90deg,var(--amber),var(--cyan),var(--green)); transition:width .5s ease}
+
+  .stage{
+    background:linear-gradient(180deg,#0F1219,#0D1016);
+    border:1px solid var(--line); border-radius:18px;
+    min-height:clamp(170px,26vh,240px); display:flex; align-items:center; justify-content:center;
+    position:relative; padding:8px; overflow:hidden;
+  }
+  #staff{width:100%}
+  #staff svg{display:block; margin:0 auto; animation:noteIn .2s ease}
+  .note-overlay{position:absolute; inset:0; pointer-events:none; opacity:0; transition:opacity .12s ease}
+  .note-overlay.show{opacity:1}
+  .note-pill{
+    position:absolute; left:50%; top:50%; transform:translate(-50%,-50%);
+    min-width:74px; padding:7px 10px; border-radius:8px;
+    font-family:var(--mono); font-weight:800; font-size:16px; text-align:center;
+    background:rgba(11,13,18,.82); border:1px solid currentColor;
+    box-shadow:0 8px 24px rgba(0,0,0,.28);
+  }
+  .note-pill small{display:block; margin-bottom:2px; font-size:9px; letter-spacing:.12em; text-transform:uppercase; color:var(--muted)}
+  .note-pill.target{color:var(--cyan)}
+  .note-pill.played{color:var(--red)}
+  .note-pill.ok{color:var(--green)}
+  .note-delta{
+    position:absolute; left:50%; top:50%; width:2px; transform:translateX(-50%);
+    background:linear-gradient(var(--cyan),var(--red)); opacity:.8;
+  }
+  @keyframes noteIn{from{opacity:0; transform:translateY(6px)} to{opacity:1}}
+  .idle{position:absolute; inset:0; display:flex; align-items:center; justify-content:center; text-align:center; padding:24px; color:var(--muted); font-size:15px; line-height:1.6}
+  .idle b{color:var(--ink)}
+
+  .readout{display:flex; align-items:baseline; justify-content:center; gap:18px; min-height:56px}
+  .timer{font-family:var(--mono); font-weight:700; font-size:clamp(40px,9vw,52px); line-height:1; color:var(--muted); font-variant-numeric:tabular-nums}
+  .timer .u{font-size:.4em; color:var(--muted); font-weight:400}
+  .verdict{font-weight:800; font-size:clamp(16px,4.4vw,20px); letter-spacing:.05em; min-width:98px; opacity:0}
+  .verdict.show{opacity:1; animation:pulse .3s ease}
+  @keyframes pulse{0%{transform:scale(.85)} 60%{transform:scale(1.07)} 100%{transform:scale(1)}}
+  .coach{text-align:center; color:var(--muted); font-size:14px; min-height:21px; font-family:var(--mono)}
+  .coach b{color:var(--cyan)} .coach .nm{color:var(--ink)}
+
+  .piano-wrap{display:flex; flex-direction:column; gap:7px}
+  .piano-wrap.hidden{display:none}
+  .piano-hint{font-size:11px; letter-spacing:.13em; text-transform:uppercase; color:var(--muted); text-align:center}
+  #piano{width:100%; display:block; touch-action:none}
+  .wkey{fill:#EAEEF5; stroke:#39445A; stroke-width:1; transition:fill .1s}
+  .wkey.target{fill:var(--amber)} .wkey.hitok{fill:var(--green)} .wkey.hitbad{fill:var(--red)}
+  .bkey{fill:#171C26; stroke:#000; stroke-width:.8}
+  .bkey.target{fill:var(--amber)} .bkey.hitok{fill:var(--green)} .bkey.hitbad{fill:var(--red)}
+  .klabel{fill:#0C0E13; font-size:11px; font-family:var(--mono); text-anchor:middle; pointer-events:none}
+
+  .stats{display:grid; grid-template-columns:repeat(4,1fr); gap:9px}
+  .stat{background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:11px 6px; text-align:center}
+  .stat .v{font-family:var(--mono); font-weight:700; font-size:clamp(18px,4.6vw,22px)}
+  .stat .k{font-size:10px; color:var(--muted); letter-spacing:.08em; text-transform:uppercase; margin-top:4px}
+
+  details.map{background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:12px 14px}
+  details.map summary{cursor:pointer; font-size:11px; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); list-style:none}
+  details.map summary::-webkit-details-marker{display:none}
+  details.map summary::before{content:"▸ "; color:var(--cyan)}
+  details.map[open] summary::before{content:"▾ "}
+  .bars{display:flex; align-items:flex-end; gap:3px; height:54px; margin-top:14px}
+  .bar2{flex:1; min-width:4px; background:var(--line); border-radius:2px 2px 0 0; position:relative; transition:height .3s,background .3s}
+  .bar2 .lbl{position:absolute; bottom:-15px; left:50%; transform:translateX(-50%); font-size:9px; color:var(--muted); font-family:var(--mono)}
+  .reset{margin-top:24px; width:100%; flex:none; font-size:13px; padding:11px; color:var(--red); border-color:rgba(255,93,106,.35); background:transparent}
+  .reset:active{background:rgba(255,93,106,.1)}
+
+  .controls{display:flex; gap:10px; flex-wrap:wrap; align-items:center}
+  button{font-family:var(--sys); font-weight:600; font-size:15px; background:var(--panel2); color:var(--ink); border:1px solid var(--line); border-radius:12px; padding:13px 18px; cursor:pointer; transition:.15s; flex:1; min-width:88px}
+  button:active{transform:scale(.97)}
+  button.primary{background:var(--cyan); color:#06181A; border-color:var(--cyan); font-weight:800; flex:1.4}
+  .toggle{display:flex; align-items:center; gap:9px; font-size:14px; color:var(--muted); font-family:var(--mono); flex:0}
+  .switch{width:46px; height:26px; border-radius:99px; background:var(--panel2); border:1px solid var(--line); position:relative; cursor:pointer; transition:.2s}
+  .switch::after{content:""; position:absolute; top:2px; left:2px; width:20px; height:20px; border-radius:50%; background:var(--muted); transition:.2s}
+  .switch.on{background:rgba(53,224,232,.18); border-color:var(--cyan)}
+  .switch.on::after{left:22px; background:var(--cyan)}
+
+  .foot{color:var(--muted); font-size:12px; text-align:center; line-height:1.6}
+  .foot b{color:var(--amber)} .foot .sep{opacity:.4}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important; transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand"><span class="mk">◈</span>REFLEX</div>
+    <div class="status"><span class="dot" id="dot"></span><span id="statusText">starting…</span></div>
+  </header>
+
+  <div class="mastery">
+    <div class="top"><span>overall mastery</span><b id="mPct">0%</b></div>
+    <div class="track"><div class="fill" id="mFill"></div></div>
+  </div>
+
+  <div class="stage">
+    <div id="staff"></div>
+    <div class="note-overlay" id="noteOverlay"></div>
+    <div class="idle" id="idle"><span><b>Read the note, play the key.</b><br>Tap the piano below — or connect a MIDI keyboard.<br>Press <b>Start</b>.</span></div>
+  </div>
+
+  <div class="readout">
+    <div class="timer" id="timer">0.00<span class="u">s</span></div>
+    <div class="verdict" id="verdict"></div>
+  </div>
+  <div class="coach" id="coach">press start</div>
+
+  <div class="piano-wrap" id="pianoWrap">
+    <div class="piano-hint" id="pianoHint">tap to play</div>
+    <svg id="piano" viewBox="0 0 660 168" preserveAspectRatio="none" aria-label="piano"></svg>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><div class="v" id="sNotes">0</div><div class="k">notes</div></div>
+    <div class="stat"><div class="v" id="sAcc">—</div><div class="k">accuracy</div></div>
+    <div class="stat"><div class="v" id="sMed">—</div><div class="k">median</div></div>
+    <div class="stat"><div class="v" id="sInst">0</div><div class="k">⚡ instinct</div></div>
+  </div>
+
+  <details class="map">
+    <summary>note mastery map · weak ← → strong</summary>
+    <div class="bars" id="bars"></div>
+    <button id="resetBtn" class="reset">Reset all progress</button>
+  </details>
+
+  <div class="controls">
+    <button class="primary" id="startBtn">Start</button>
+    <button id="pauseBtn">Pause</button>
+    <button id="stopBtn">Stop</button>
+    <div class="toggle">guide <div class="switch on" id="guideSw" role="switch" aria-checked="true" tabindex="0"></div></div>
+    <div class="toggle">keys <div class="switch on" id="keysSw" role="switch" aria-checked="true" tabindex="0"></div></div>
+  </div>
+
+  <div class="foot" id="foot"></div>
+</div>
+
+<script src="vendor/vexflow.js"></script>
+<script>
+"use strict";
+/* ---------- pool: naturals, grand staff C3–C6 ---------- */
+const LETTERS=["C","D","E","F","G","A","B"];
+const LIDX={C:0,D:1,E:2,F:3,G:4,A:5,B:6};
+const PCN={C:0,D:2,E:4,F:5,G:7,A:9,B:11};
+const SHARP=["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
+const POOL=[];
+for(let oct=3;oct<=6;oct++)for(const L of LETTERS){const midi=12*(oct+1)+PCN[L];if(midi>=48&&midi<=84)POOL.push({midi,letter:L,oct,name:L+oct,step:oct*7+LIDX[L]});}
+POOL.sort((a,b)=>a.midi-b.midi);
+const byMidi=Object.fromEntries(POOL.map(n=>[n.midi,n]));
+const midiName=n=>SHARP[((n%12)+12)%12]+(Math.floor(n/12)-1);
+const displayNoteName=m=>byMidi[m]?.name||midiName(m);
+function noteInfo(midi){
+  const name=midiName(midi), letter=name[0], sharp=name.includes("#"), oct=Math.floor(midi/12)-1;
+  return {midi,letter,oct,name,sharp,step:oct*7+LIDX[letter]};
+}
+
+/* ---------- staff-position descriptor ---------- */
+const ORD=k=>["1st","2nd","3rd","4th","5th"][k]||(k+1)+"th";
+function staffPos(n){
+  const clef=n.midi>=60?"treble":"bass", bottom=clef==="treble"?30:18, idx=n.step-bottom;
+  if(idx<0)  return `${clef} · ${ORD(Math.ceil(-idx/2)-1)} ledger below`;
+  if(idx>8)  return `${clef} · ${ORD(Math.ceil((idx-8)/2)-1)} ledger above`;
+  if(idx%2===0) return `${clef} · ${ORD(idx/2)} line`;
+  return `${clef} · ${ORD((idx-1)/2)} space`;
+}
+
+/* ---------- engraved staff (VexFlow) + fallback ---------- */
+function vf(){ return (window.Vex&&window.Vex.Flow)||window.VexFlow||null; }
+function addAccidental(VF,note){
+  const acc=new VF.Accidental("#");
+  if(note.addModifier) note.addModifier(acc,0);
+  else if(note.addAccidental) note.addAccidental(0,acc);
+}
+function drawVFNote(VF,ctx,stave,n,color,xOffset=0){
+  const key=n.letter.toLowerCase()+(n.sharp?"#":"")+"/"+n.oct;
+  const note=new VF.StaveNote({clef:n.midi>=60?"treble":"bass",keys:[key],duration:"q"});
+  if(n.sharp) addAccidental(VF,note);
+  note.setStyle({fillStyle:color,strokeStyle:color});
+  const voice=new VF.Voice({num_beats:1,beat_value:4}).setStrict(false).addTickables([note]);
+  new VF.Formatter().joinVoices([voice]).format([voice],Math.max(60,(stave.getWidth?.()||520)-130));
+  if(xOffset && note.setXShift) note.setXShift(xOffset);
+  voice.draw(ctx,stave);
+}
+function renderStaff(active,color,played=null){
+  const host=document.getElementById("staff"); host.innerHTML="";
+  const VF=vf(); if(!VF){ fallbackStaff(active,color,played); return; }
+  const W=Math.max(320,Math.min(host.clientWidth||640,720)), H=200;
+  const r=new VF.Renderer(host,VF.Renderer.Backends.SVG); r.resize(W,H);
+  const ctx=r.getContext(); ctx.setFillStyle("#8089A0"); ctx.setStrokeStyle("#8089A0");
+  const x=10, w=W-20, sty={strokeStyle:"#8089A0",fillStyle:"#8089A0"};
+  const treble=new VF.Stave(x,18,w).addClef("treble").setStyle(sty);
+  const bass=new VF.Stave(x,108,w).addClef("bass").setStyle(sty);
+  treble.setContext(ctx).draw(); bass.setContext(ctx).draw();
+  new VF.StaveConnector(treble,bass).setType("brace").setStyle(sty).setContext(ctx).draw();
+  new VF.StaveConnector(treble,bass).setType("singleLeft").setStyle(sty).setContext(ctx).draw();
+  if(active){
+    const target={...active,sharp:false}, targetStave=target.midi>=60?treble:bass;
+    drawVFNote(VF,ctx,targetStave,target,color||"#35E0E8",played?-12:0);
+    if(played!==null){
+      const p=noteInfo(played), playedStave=p.midi>=60?treble:bass;
+      drawVFNote(VF,ctx,playedStave,p,"#FF5D6A",12);
+    }
+  }
+}
+function fallbackStaff(active,color,played=null){
+  const GAP=14,TB=30,TY=120,BB=18,BY=252,NX=232;
+  const yOf=(s,c)=>c==="treble"?TY-(s-TB)*7:BY-(s-BB)*7;
+  const noteSvg=(n,col,x)=>{ const clef=n.midi>=60?"treble":"bass", y=yOf(n.step,clef);
+    return `${n.sharp?`<text x="${x-24}" y="${y+5}" fill="${col}" font-size="20" font-family="serif">#</text>`:""}<ellipse cx="${x}" cy="${y}" rx="9.2" ry="6.6" fill="${col}" transform="rotate(-18 ${x} ${y})"/>`; };
+  let s=`<svg viewBox="0 0 380 300" style="width:100%">`;
+  for(let i=0;i<5;i++){const y=TY-i*GAP;s+=`<line x1="58" y1="${y}" x2="352" y2="${y}" stroke="#3A4458" stroke-width="1.4"/>`;}
+  for(let i=0;i<5;i++){const y=BY-i*GAP;s+=`<line x1="58" y1="${y}" x2="352" y2="${y}" stroke="#3A4458" stroke-width="1.4"/>`;}
+  s+=`<line x1="58" y1="64" x2="58" y2="252" stroke="#4A5670"/><line x1="352" y1="64" x2="352" y2="252" stroke="#4A5670"/>`;
+  if(active){const clef=active.midi>=60?"treble":"bass",y=yOf(active.step,clef),top=clef==="treble"?38:26,bot=clef==="treble"?30:18;
+    if(active.step>top)for(let st=top+2;st<=active.step;st+=2){const ly=yOf(st,clef);s+=`<line x1="${NX-13}" y1="${ly}" x2="${NX+13}" y2="${ly}" stroke="#5A6680" stroke-width="1.6"/>`;}
+    if(active.step<bot)for(let st=bot-2;st>=active.step;st-=2){const ly=yOf(st,clef);s+=`<line x1="${NX-13}" y1="${ly}" x2="${NX+13}" y2="${ly}" stroke="#5A6680" stroke-width="1.6"/>`;}
+    s+=noteSvg({...active,sharp:false},color||'#35E0E8',played!==null?NX-12:NX);
+    if(played!==null) s+=noteSvg(noteInfo(played),"#FF5D6A",NX+12);}
+  document.getElementById("staff").innerHTML=s+`</svg>`;
+}
+
+/* ---------- piano (white + black, all playable) ---------- */
+const HASBLACK={C:1,D:1,F:1,G:1,A:1};
+function buildPiano(){
+  const svg=document.getElementById("piano"), n=POOL.length, WW=660/n, H=168;
+  let w="",bk="";
+  POOL.forEach((p,i)=>{
+    const x=i*WW;
+    w+=`<rect class="wkey key" data-midi="${p.midi}" x="${x+0.5}" y="0" width="${WW-1}" height="${H}" rx="3"/>`;
+    if(p.letter==="C") w+=`<text class="klabel" x="${x+WW/2}" y="${H-9}">${p.name}</text>`;
+    if(HASBLACK[p.letter] && i<n-1){ const bw=WW*0.62; bk+=`<rect class="bkey key" data-midi="${p.midi+1}" x="${x+WW-bw/2}" y="0" width="${bw}" height="${H*0.62}" rx="2"/>`; }
+  });
+  svg.innerHTML=w+bk;
+  svg.querySelectorAll(".key").forEach(el=>{
+    el.addEventListener("pointerdown",e=>{ e.preventDefault(); handlePlay(+el.dataset.midi); },{passive:false});
+  });
+}
+const keyEl=m=>document.querySelector(`.key[data-midi="${m}"]`);
+function clearMarks(c){ document.querySelectorAll(".key."+c).forEach(e=>e.classList.remove(c)); }
+function showTarget(m){ clearMarks("target"); if(guide){ const k=keyEl(m); if(k) k.classList.add("target"); } }
+function flashKey(m,ok){ const k=keyEl(m); if(!k) return; const c=ok?"hitok":"hitbad"; k.classList.add(c); setTimeout(()=>k.classList.remove(c),260); }
+function clearNoteOverlay(){ $("noteOverlay").className="note-overlay"; $("noteOverlay").innerHTML=""; }
+function showNoteOverlay(target, played, ok){
+  const ov=$("noteOverlay"), targetName=target.name, playedName=displayNoteName(played);
+  if(ok){
+    ov.innerHTML=`<div class="note-pill ok"><small>played</small>${targetName}</div>`;
+  }else{
+    const rawDiff=played-target.midi, diff=Math.max(-12,Math.min(12,rawDiff));
+    const rawY=diff*-7, y=Math.sign(rawY)*Math.max(42,Math.abs(rawY));
+    const gap=Math.abs(rawDiff), dir=rawDiff>0?"high":"low";
+    const lineTop=Math.min(0,y), lineHeight=Math.max(12,Math.abs(y));
+    ov.innerHTML=`<div class="note-pill target"><small>target</small>${targetName}</div>`+
+      `<div class="note-delta" style="height:${lineHeight}px; margin-top:${lineTop}px"></div>`+
+      `<div class="note-pill played" style="margin-top:${y}px"><small>you played · ${gap} ${dir}</small>${playedName}</div>`;
+  }
+  ov.classList.add("show");
+}
+
+/* ---------- state / SRS ---------- */
+const KEY="reflex_v3";
+let state={};
+function loadState(){ try{state=JSON.parse(localStorage.getItem(KEY))||{};}catch(e){state={};}
+  for(const n of POOL){ if(!state[n.midi]) state[n.midi]={s:0,seen:0,lat:[]}; } }
+function saveState(){ try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){} }
+/* ---------- cross-device sync (active only when served over http) ---------- */
+const API = location.protocol.indexOf("http")===0 ? location.origin+"/api" : null;
+let serverOk=false, pushT=null;
+async function pullState(){
+  if(!API) return false;
+  try{ const r=await fetch(API+"/progress",{cache:"no-store"}); if(!r.ok) throw 0;
+    const j=await r.json();
+    if(j&&j.state&&Object.keys(j.state).length){ state=j.state; }
+    for(const n of POOL) if(!state[n.midi]) state[n.midi]={s:0,seen:0,lat:[]};
+    serverOk=true; return true;
+  }catch(e){ return false; }
+}
+function pushState(){ saveState(); if(!API||!serverOk) return;
+  clearTimeout(pushT); pushT=setTimeout(()=>{ fetch(API+"/progress",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({state})}).catch(()=>{}); },600);
+}
+function logSession(){ if(!API||!serverOk||sess.n===0) return;
+  const m=median(sess.lats);
+  fetch(API+"/session",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({notes:sess.n,correct:sess.ok,median_ms:m?Math.round(m):null,instinct:sess.inst})}).catch(()=>{});
+}
+function endSession(){ logSession(); sess={n:0,ok:0,inst:0,lats:[],streak:0}; }
+/* ---------- remote MIDI bridge (notes relayed from another machine) ---------- */
+let localMidiCount=0, bridgeSocketOnline=false, bridgeOnline=false, bridgeMidiCount=0, bridgeSeenAt=0, bridgePollSeq=0;
+function updateInputStatus(){
+  if(localMidiCount>0){
+    setStatus(true,"MIDI · "+localMidiCount);
+    $("pianoHint").textContent="MIDI connected · keys mirror your playing";
+  }else if(bridgeOnline){
+    setStatus(bridgeMidiCount>0,"remote MIDI · "+bridgeMidiCount);
+    $("pianoHint").textContent=bridgeMidiCount>0?"remote MIDI connected · press Start":"bridge connected · waiting for MIDI";
+  }else if(bridgeSocketOnline){
+    setStatus(false,"bridge ready");
+    $("pianoHint").textContent="bridge ready · open bridge.html on the MIDI computer";
+  }else{
+    setStatus(false,"tap to play");
+    $("pianoHint").textContent="tap to play";
+  }
+}
+function markBridge(meta){
+  bridgeOnline=true;
+  bridgeSeenAt=Date.now();
+  if(typeof meta.midiInputs==="number") bridgeMidiCount=meta.midiInputs;
+  updateInputStatus();
+}
+function receiveBridgeEvent(m){
+  if(typeof m.seq==="number"){
+    if(m.seq<=bridgePollSeq) return;
+    bridgePollSeq=m.seq;
+  }
+  if(m.bridge) markBridge(m);
+  if(typeof m.note==="number"){
+    markBridge(m);
+    if(!running||!awaiting){ flashKey(m.note,true); $("pianoHint").textContent="remote MIDI "+midiName(m.note)+" received · press Start"; }
+    handlePlay(m.note);
+  }
+}
+setInterval(()=>{ if(bridgeOnline && Date.now()-bridgeSeenAt>6000){ bridgeOnline=false; bridgeMidiCount=0; updateInputStatus(); } },2000);
+function connectBridge(){
+  if(!API) return;                       // only when served over http
+  try{
+    const proto = location.protocol==="https:" ? "wss" : "ws";
+    const ws = new WebSocket(proto+"://"+location.host+"/ws");
+    ws.onopen = ()=>{ bridgeSocketOnline=true; updateInputStatus(); };
+    ws.onmessage = ev=>{ try{
+      const m=JSON.parse(ev.data);
+      receiveBridgeEvent(m);
+    }catch(e){} };
+    ws.onclose = ()=>{ bridgeSocketOnline=false; updateInputStatus(); setTimeout(connectBridge,1500); };
+    ws.onerror = ()=>{ try{ws.close();}catch(e){} };
+  }catch(e){ setTimeout(connectBridge,3000); }
+}
+async function pollBridge(){
+  if(!API) return;
+  try{
+    const r=await fetch(API+"/bridge?since="+bridgePollSeq,{cache:"no-store"});
+    if(!r.ok) throw 0;
+    const j=await r.json();
+    for(const e of j.events||[]){ bridgePollSeq=Math.max(bridgePollSeq,e.seq||0); receiveBridgeEvent(e); }
+    if(typeof j.seq==="number") bridgePollSeq=Math.max(bridgePollSeq,j.seq);
+  }catch(e){}
+  setTimeout(pollBridge,350);
+}
+function median(a){ if(!a.length) return null; const b=[...a].sort((x,y)=>x-y),m=b.length>>1; return b.length%2?b[m]:(b[m-1]+b[m])/2; }
+const INSTINCT=700,GOOD=1300;
+function grade(midi,ok,lat){ const st=state[midi]; st.seen++;
+  if(!ok){ st.s=Math.max(0,st.s-0.30); }
+  else{ st.lat.push(lat); if(st.lat.length>5) st.lat.shift(); st.s=Math.min(1,st.s+(lat<INSTINCT?0.15:lat<GOOD?0.10:0.04)); }
+  pushState();
+}
+let lastMidi=-1,forced=null;
+function pickNext(){
+  if(forced!==null){ const f=forced; forced=null; return byMidi[f]; }
+  let total=0; const w=POOL.map(n=>{ let x=Math.pow(1.08-state[n.midi].s,2)+0.04; if(n.midi===lastMidi) x*=0.02; total+=x; return x; });
+  let r=Math.random()*total; for(let i=0;i<POOL.length;i++){ r-=w[i]; if(r<=0) return POOL[i]; } return POOL[POOL.length-1];
+}
+
+/* ---------- session ---------- */
+let current=null,t0=0,awaiting=false,running=false,paused=false,raf=0,guide=true,advanceTimer=null;
+let keysVisible=localStorage.getItem("reflex_keys_visible")!=="0";
+let sess={n:0,ok:0,inst:0,lats:[],streak:0};
+const $=id=>document.getElementById(id);
+function setVerdict(t,c){ const v=$("verdict"); v.textContent=t; v.style.color=c; v.classList.toggle("show",!!t); }
+function setTimerColor(c){ $("timer").style.color=c; }
+function setCoach(h){ $("coach").innerHTML=h; }
+
+function nextNote(){
+  current=pickNext(); $("idle").style.display="none";
+  clearNoteOverlay();
+  renderStaff(current,"#35E0E8"); showTarget(current.midi);
+  awaiting=true; t0=performance.now();
+  setVerdict("","var(--muted)"); setTimerColor("var(--cyan)");
+  setCoach(guide?`play the lit key · <b>${staffPos(current)}</b>`:`read it — play it`);
+  tick();
+}
+function tick(){ if(!awaiting) return; const el=(performance.now()-t0)/1000;
+  $("timer").innerHTML=el.toFixed(2)+'<span class="u">s</span>'; raf=requestAnimationFrame(tick); }
+
+function handlePlay(midi){
+  if(!running||!awaiting) return;                 // any keystroke now counts
+  cancelAnimationFrame(raf); awaiting=false; clearMarks("target");
+  const lat=performance.now()-t0, ok=(midi===current.midi);
+  showNoteOverlay(current,midi,ok);
+  $("timer").innerHTML=(lat/1000).toFixed(2)+'<span class="u">s</span>';
+  flashKey(midi,ok);
+  sess.n++;
+  if(ok){
+    sess.ok++; sess.lats.push(lat); sess.streak++; if(lat<INSTINCT) sess.inst++;
+    const col=lat<INSTINCT?"var(--green)":lat<GOOD?"var(--cyan)":"var(--amber)";
+    setVerdict(lat<INSTINCT?"⚡ INSTINCT":lat<GOOD?"good":"slow",col); setTimerColor(col);
+    renderStaff(current,cssvar(lat<INSTINCT?'--green':lat<GOOD?'--cyan':'--amber'));
+    setCoach(`<span class="nm">${current.name}</span> ✓ · ${staffPos(current)}`);
+  }else{
+    sess.streak=0; setVerdict("miss","var(--red)"); setTimerColor("var(--red)");
+    renderStaff(current,"#35E0E8",midi);
+    setCoach(`target <span class="nm">${current.name}</span> · you played <span class="nm">${displayNoteName(midi)}</span>`);
+    forced=current.midi;
+  }
+  grade(current.midi,ok,lat); lastMidi=current.midi;
+  renderStats(); renderHeat(); renderMastery();
+  advanceTimer=setTimeout(()=>{ if(running) nextNote(); }, ok?460:1050);
+}
+function cssvar(v){ return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
+
+function renderStats(){
+  $("sNotes").textContent=sess.n;
+  $("sAcc").textContent=sess.n?Math.round(100*sess.ok/sess.n)+"%":"—";
+  const m=median(sess.lats); $("sMed").textContent=m?(m/1000).toFixed(2)+"s":"—";
+  $("sInst").textContent=sess.inst;
+}
+function renderHeat(){
+  let h=""; for(const n of POOL){ const s=state[n.midi].s;
+    const col=s>=0.85?"var(--green)":s>=0.5?"var(--cyan)":s>=0.2?"var(--amber)":"var(--red)";
+    h+=`<div class="bar2" style="height:${10+s*44}px;background:${col}" title="${n.name} · ${(s*100|0)}%"><span class="lbl">${n.letter==="C"?n.name:""}</span></div>`; }
+  $("bars").innerHTML=h;
+}
+function renderMastery(){ let t=0; for(const n of POOL) t+=state[n.midi].s; const pct=Math.round(100*t/POOL.length);
+  $("mPct").textContent=pct+"%"; $("mFill").style.width=pct+"%"; }
+
+/* ---------- controls ---------- */
+function stopAll(){ running=false; awaiting=false; cancelAnimationFrame(raf); clearTimeout(advanceTimer); }
+$("startBtn").addEventListener("click",()=>{ stopAll(); paused=false; running=true; $("startBtn").textContent="Restart"; $("pauseBtn").textContent="Pause"; endSession(); renderStats(); nextNote(); });
+$("pauseBtn").addEventListener("click",()=>{
+  if(running){ stopAll(); paused=true; $("pauseBtn").textContent="Resume"; setCoach("paused — press resume"); }
+  else if(paused){ paused=false; running=true; $("pauseBtn").textContent="Pause"; nextNote(); }
+});
+$("stopBtn").addEventListener("click",()=>{
+  stopAll(); endSession(); renderStats(); paused=false; current=null;
+  $("startBtn").textContent="Start"; $("pauseBtn").textContent="Pause";
+  $("timer").innerHTML='0.00<span class="u">s</span>'; setTimerColor("var(--muted)"); setVerdict("","var(--muted)");
+  setCoach("press start"); clearNoteOverlay(); renderStaff(null,null); $("idle").style.display="flex";
+});
+$("resetBtn").addEventListener("click",()=>{ if(!confirm("Wipe all note-mastery progress?")) return; state={}; loadState(); saveState(); renderHeat(); renderMastery(); sess={n:0,ok:0,inst:0,lats:[],streak:0}; renderStats(); });
+function setGuide(on){ guide=on; const sw=$("guideSw"); sw.classList.toggle("on",on); sw.setAttribute("aria-checked",on);
+  if(awaiting&&current){ if(on) showTarget(current.midi); else clearMarks("target"); setCoach(on?`play the lit key · <b>${staffPos(current)}</b>`:`read it — play it`); } }
+$("guideSw").addEventListener("click",()=>setGuide(!guide));
+$("guideSw").addEventListener("keydown",e=>{ if(e.key===" "||e.key==="Enter"){ e.preventDefault(); setGuide(!guide); }});
+function setKeysVisible(on){
+  keysVisible=on; localStorage.setItem("reflex_keys_visible",on?"1":"0");
+  $("pianoWrap").classList.toggle("hidden",!on);
+  const sw=$("keysSw"); sw.classList.toggle("on",on); sw.setAttribute("aria-checked",on);
+}
+$("keysSw").addEventListener("click",()=>setKeysVisible(!keysVisible));
+$("keysSw").addEventListener("keydown",e=>{ if(e.key===" "||e.key==="Enter"){ e.preventDefault(); setKeysVisible(!keysVisible); }});
+
+/* ---------- Web MIDI (desktop Chrome/Edge) ---------- */
+function setStatus(on,t){ $("dot").classList.toggle("on",on); $("statusText").textContent=t; }
+function onMIDI(e){ const [st,note,vel]=e.data; if((st&0xf0)===0x90&&vel>0) handlePlay(note); }
+function bind(a){ let c=0; for(const i of a.inputs.values()){ i.onmidimessage=onMIDI; c++; }
+  localMidiCount=c; updateInputStatus(); }
+const INSTALLED = window.navigator.standalone || window.matchMedia('(display-mode: standalone)').matches;
+if(navigator.requestMIDIAccess){
+  navigator.requestMIDIAccess({sysex:false}).then(a=>{ bind(a); a.onstatechange=()=>bind(a); })
+  .catch(()=>{ setStatus(false,"tap to play"); });
+  $("foot").innerHTML='Desktop Chrome/Edge can use your P-145 over USB.';
+}else{
+  updateInputStatus();
+  $("foot").innerHTML='On iPad you play by touch — Safari can\'t read MIDI. <b>Add to Home Screen</b> for a fullscreen app.'+(INSTALLED?' ✓ installed':'');
+}
+
+/* ---------- init ---------- */
+loadState(); buildPiano(); setKeysVisible(keysVisible); renderStats(); renderHeat(); renderMastery();
+(function initStaff(){ if(vf()) renderStaff(null,null); else fallbackStaff(null,null); })();
+pullState().then(ok=>{ if(ok){ renderHeat(); renderMastery(); const f=$("foot"); f.innerHTML=(f.innerHTML?f.innerHTML+' · ':'')+'<b style="color:#5BE08A">progress synced</b>'; } });
+connectBridge();
+pollBridge();
+let rt; window.addEventListener("resize",()=>{ clearTimeout(rt); rt=setTimeout(()=>{ if(current) renderStaff(current, awaiting?"#35E0E8":"#35E0E8"); else renderStaff(null,null); },120); });
+</script>
+</body>
+</html>

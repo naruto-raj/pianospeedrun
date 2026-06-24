@@ -1,0 +1,11 @@
+services:
+  reflex:
+    build: .
+    container_name: reflex
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./data:/data          # SQLite lives here — survives rebuilds, not in git
+    environment:
+      - REFLEX_DB=/data/reflex.db
+    restart: unless-stopped
