@@ -1,9 +1,19 @@
 # REFLEX
 
-A MIDI/touch sight-reading reflex trainer. Reads engraved notation (VexFlow),
-grades you on reaction time, and schedules notes with latency-weighted spaced
-repetition. Progress persists in SQLite and syncs across every device that
-hits the same instance.
+A MIDI/touch sight-reading reflex trainer. Reads engraved notation with
+VexFlow, grades you on reaction time, and schedules notes with latency-weighted
+spaced repetition. Progress persists in SQLite and syncs across every device
+that hits the same instance.
+
+## Features
+
+- Grand-staff note drills across C3-C6.
+- USB MIDI input on desktop Chrome/Edge, plus touch input on the on-screen piano.
+- iPad-friendly practice mode: capture MIDI on a Mac and relay it to Safari.
+- Optional keyboard hiding so you focus on reading notation, not matching keys.
+- Immediate feedback overlays: correct note names, wrong note names, pitch
+  distance, and the wrong note rendered in red on the staff.
+- Per-note mastery map and session stats backed by SQLite.
 
 ## Run it
 
@@ -18,7 +28,7 @@ No Docker? Same thing, bare:
 
 ```bash
 pip install -r requirements.txt
-REFLEX_DB=./data/reflex.db uvicorn app:app --reload --port 8000
+REFLEX_DB=./data/reflex.db uvicorn app:app --host 0.0.0.0 --port 8000
 ```
 
 ## Two devices, one brain
@@ -36,8 +46,8 @@ Same `index.html`, no config.
 
 ## Play the P-145 on the Mac, see it on the iPad (MIDI bridge)
 
-You don't need MIDI on the iPad at all. Capture MIDI where it works (the Mac,
-in Chrome) and stream the notes to the iPad over your LAN:
+You don't need MIDI on the iPad at all. Capture MIDI where it works, usually
+the Mac in Chrome, and stream the notes to the iPad over your LAN:
 
 1. Plug the P-145 into the **Mac**. Run the server **natively on the Mac** (not
    Docker — Docker on macOS can't see USB MIDI):
@@ -49,15 +59,31 @@ in Chrome) and stream the notes to the iPad over your LAN:
    allow MIDI. Leave that tab open — it forwards every note you play.
 3. On the **iPad**, open `http://<mac-ip>:8000` in plain **Safari**, press Start.
 
-Notes played on the Mac appear on the iPad in ~5–20 ms (LAN WebSocket). The iPad
-is pure display; the Mac is the MIDI capture. No MIDIWeb app, no shim.
+Important: do not open `static/bridge.html` directly as a `file://` URL. It can
+see MIDI in that mode, but it cannot relay notes to the iPad. The bridge page
+must be loaded from the running server: `http://localhost:8000/bridge.html`.
 
-> The relay (`/ws`) just rebroadcasts `{"note": <int>}` to other clients — LAN,
-> no auth. Fine for personal use; don't expose it to the open internet as-is.
+Notes played on the Mac appear on the iPad over the LAN. The app uses WebSocket
+relay when available and an HTTP polling fallback for Safari/iPad reliability.
+The iPad is pure display; the Mac is the MIDI capture. No MIDIWeb app, no shim.
+
+> The relay endpoints (`/ws` and `/api/bridge`) are unauthenticated. Fine for
+> personal LAN use; don't expose them to the open internet as-is.
 
 *No-browser-tab variant:* if you'd rather not keep a Chrome tab open on the Mac,
-read the P-145 natively with `python-rtmidi` and post notes to `/ws` from a small
-script. Not included (native build deps); easy to add if you want it.
+read the P-145 natively with `python-rtmidi` and post notes to `/api/bridge`
+from a small script. Not included (native build deps); easy to add if you want it.
+
+## Practice UI
+
+- **Start / Pause / Stop** control the current session.
+- **Guide** highlights the matching key on the on-screen piano.
+- **Keys** hides or shows the on-screen piano. The setting is saved in your
+  browser.
+- After each answer, the staff shows the note name, for example `C4`.
+- On a miss, the staff keeps the target note in cyan and overlays the played
+  note in red, including accidentals when needed. The text feedback also shows
+  whether the played note was high or low.
 
 ## Your data
 
@@ -86,13 +112,12 @@ FROM sessions GROUP BY day ORDER BY day;
 | POST   | `/api/session`   | log a finished session           |
 | GET    | `/api/sessions`  | recent sessions (newest first)   |
 | GET    | `/api/stats`     | lifetime aggregates              |
+| POST   | `/api/bridge`    | HTTP MIDI bridge note/meta event |
+| GET    | `/api/bridge`    | poll bridge events after `since` |
 | WS     | `/ws`            | MIDI bridge relay (note events)  |
 
-## Git
+## Data
 
-```bash
-git init && git add . && git commit -m "REFLEX trainer"
-```
 
 `data/` is ignored — back it up separately (it's just a SQLite file). To wipe
 progress, stop the app and `rm data/reflex.db`, or use **Reset all progress**
@@ -103,5 +128,7 @@ in the app's mastery panel.
 - P-145 MIDI works only on desktop Chrome/Edge. Allow the MIDI prompt.
 - Offline: once served (or as the standalone file), everything is local — the
   notation engine is vendored, no CDN.
-- Naturals only, grand staff C3–C6. Accidentals / interval mode are the obvious
-  next additions.
+- The drill target pool is naturals only, grand staff C3-C6. Wrong-note feedback
+  can still render accidental notes that you play.
+- VexFlow 4.2.2 is vendored at `static/vendor/vexflow.js`. See
+  <https://github.com/0xfe/vexflow> for upstream license and source.
