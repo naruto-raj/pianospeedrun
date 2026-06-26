@@ -5,13 +5,16 @@ VexFlow, grades you on reaction time, and schedules notes with latency-weighted
 spaced repetition. Progress persists in SQLite and syncs across every device
 that hits the same instance.
 
-Two trainers share the engine, server, sync and MIDI bridge:
+Three trainers share the server, sync and MIDI bridge:
 
 - **Reading** (`/`) — single notes, symbol -> key.
 - **Chords/scales** (`/chords.html`) — a theory label ("G major scale",
   "C dominant 7th") -> play the right keys. Triads, scales and 7th chords across
   all 12 roots, graded per note, with a notation aid in guide mode. Choose what
   to drill in the "what to drill" panel.
+- **Song practice** (`/play.html`) — load your own sheet music and play it, one
+  chord at a time (Flowkey-style). It waits for the right notes before advancing,
+  loops a measure range, and isolates left / right / both hands. See below.
 
 Each trainer keeps separate progress and session history
 (`/api/progress?app=reflex` vs `?app=chords`); a `state:<app>` key and an `app`
@@ -37,6 +40,31 @@ REFLEX_DB=./data/reflex.db uvicorn app:app --host 0.0.0.0 --port 8000
 
 Open **http://localhost:8000**. That's it. The SQLite DB lives in `./data`
 (git-ignored), so your progress survives restarts.
+
+## Song practice (`/play.html`)
+
+Practise an actual piece, not just flashcards. Open `/play.html` and load a
+**MusicXML** (`.musicxml` / `.xml`) or compressed **`.mxl`** file — export one
+from MuseScore, Finale, Sibelius, or any notation app. The score is engraved
+with [Verovio](https://www.verovio.org) (vendored, runs offline; your file never
+leaves the browser).
+
+Then play it at your own pace:
+
+- **Wait mode** — the next chord is highlighted and the trainer waits until you
+  play exactly those notes before advancing. Wrong notes don't move it forward.
+- **Loop a passage** — step to a bar, hit **set A**, step to another, hit
+  **set B**, then **loop** to drill just those measures over and over.
+- **One hand or both** — **L / both / R** isolate the left or right hand; the
+  idle hand's notes are skipped so you can woodshed each part.
+- **MIDI or touch** — same input layer as the drills: a USB keyboard in desktop
+  Chrome/Edge, the on-screen piano, or notes relayed from a Mac via the bridge.
+
+Song practice is fully client-side — no server library, no accounts. It
+remembers your last score and settings locally. Note: it needs structured note
+data, so PDF/image scans (most of IMSLP) won't work; look for MusicXML sources
+like [OpenScore](https://musescore.org/en/openscore) or the
+[Mutopia Project](https://www.mutopiaproject.org).
 
 ## Two devices, one brain
 

@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no, maximum-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="REFLEX · play">
+<meta name="theme-color" content="#0B0D12">
+<title>REFLEX · song practice</title>
+<style>
+  :root{
+    --bg:#0B0D12; --panel:#141821; --panel2:#1B2130; --line:#28303F;
+    --ink:#E8EDF5; --muted:#717D90;
+    --cyan:#35E0E8; --amber:#F4A93C; --green:#5BE08A; --red:#FF5D6A; --violet:#9D8CFF;
+    --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+    --sys:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  html,body{margin:0; height:100%}
+  body{
+    background:radial-gradient(1100px 620px at 50% -14%, #181E2A 0%, var(--bg) 56%);
+    color:var(--ink); font-family:var(--sys);
+    -webkit-user-select:none; user-select:none; touch-action:manipulation;
+    overscroll-behavior:none; -webkit-font-smoothing:antialiased;
+    padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
+    display:flex; flex-direction:column; align-items:center;
+  }
+  .wrap{width:100%; max-width:980px; display:flex; flex-direction:column; gap:11px}
+
+  header{display:flex; align-items:center; gap:10px}
+  .brand{font-weight:800; letter-spacing:.22em; font-size:15px; display:flex; align-items:center; gap:8px}
+  .brand .mk{color:var(--violet)}
+  .brand .sub{font-weight:600; letter-spacing:.12em; font-size:11px; color:var(--muted)}
+  .navlink{color:var(--muted); font-size:12px; font-family:var(--mono); text-decoration:none; border:1px solid var(--line); padding:6px 10px; border-radius:8px}
+  .navlink:active{background:var(--panel2)}
+  .status{display:flex; align-items:center; gap:7px; font-size:12px; color:var(--muted); font-family:var(--mono)}
+  .dot{width:9px; height:9px; border-radius:50%; background:var(--red); box-shadow:0 0 9px var(--red); transition:.3s}
+  .dot.on{background:var(--green); box-shadow:0 0 9px var(--green)}
+
+  .bar{display:flex; gap:9px; flex-wrap:wrap; align-items:center}
+  button{font-family:var(--sys); font-weight:600; font-size:14px; background:var(--panel2); color:var(--ink); border:1px solid var(--line); border-radius:10px; padding:10px 14px; cursor:pointer; transition:.13s}
+  button:active{transform:scale(.97)}
+  button:disabled{opacity:.4; cursor:default}
+  button.primary{background:var(--violet); color:#0C0916; border-color:var(--violet); font-weight:800}
+  button.sm{padding:8px 11px; font-size:13px}
+  .title{font-family:var(--mono); font-size:13px; color:var(--ink); flex:1; min-width:120px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .title.empty{color:var(--muted)}
+
+  .seg{display:inline-flex; border:1px solid var(--line); border-radius:10px; overflow:hidden}
+  .seg button{border:none; border-radius:0; background:transparent; padding:9px 13px; font-family:var(--mono); font-size:13px; color:var(--muted)}
+  .seg button.on{background:var(--violet); color:#0C0916; font-weight:800}
+  .grp{display:inline-flex; align-items:center; gap:6px; font-family:var(--mono); font-size:12px; color:var(--muted)}
+  .grp b{color:var(--ink)}
+  .pill{font-family:var(--mono); font-size:12px; color:var(--muted); border:1px solid var(--line); border-radius:8px; padding:7px 9px}
+  .pill.on{color:var(--amber); border-color:rgba(244,169,60,.5)}
+  .hidden{display:none !important}
+
+  .scoreWrap{
+    background:#F7F8FB; border:1px solid var(--line); border-radius:16px;
+    height:clamp(280px,52vh,560px); overflow:auto; position:relative; padding:6px;
+  }
+  .scoreWrap.empty{display:flex; align-items:center; justify-content:center}
+  #score{width:100%}
+  #score svg{display:block; margin:0 auto}
+  /* recolor Verovio notes by state (CSS beats SVG presentation attributes) */
+  #score .note.done, #score .note.done *{ fill:#9AA6BC; }
+  #score .note.cur, #score .note.cur *{ fill:#7B5Cff; }
+  #score .note.cur2, #score .note.cur2 *{ fill:#C2B6FF; }
+  .drop{color:#5B6478; font-size:15px; text-align:center; line-height:1.7; padding:24px}
+  .drop b{color:#1B2130}
+  .drop.over{color:var(--violet)}
+
+  .coach{text-align:center; color:var(--muted); font-size:14px; min-height:22px; font-family:var(--mono)}
+  .coach b{color:var(--violet)} .coach .nm{color:var(--ink)} .coach .ok{color:var(--green)}
+
+  .piano-wrap{display:flex; flex-direction:column; gap:6px}
+  .piano-hint{font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); text-align:center}
+  .piano-scroll{width:100%; overflow-x:auto}
+  #piano{display:block; touch-action:none; height:130px; min-width:640px; width:100%}
+  .wkey{fill:#EAEEF5; stroke:#39445A; stroke-width:1; transition:fill .08s}
+  .wkey.target{fill:var(--violet)} .wkey.hit{fill:var(--green)}
+  .bkey{fill:#171C26; stroke:#000; stroke-width:.8}
+  .bkey.target{fill:var(--violet)} .bkey.hit{fill:var(--green)}
+  .klabel{fill:#0C0E13; font-size:10px; font-family:var(--mono); text-anchor:middle; pointer-events:none}
+
+  .foot{color:var(--muted); font-size:12px; text-align:center; line-height:1.6}
+  .foot b{color:var(--amber)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important; transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand"><span class="mk">◈</span>REFLEX<span class="sub">/ play</span></div>
+    <a class="navlink" href="index.html" style="margin-left:auto">reading →</a>
+    <a class="navlink" href="chords.html">chords →</a>
+    <div class="status"><span class="dot" id="dot"></span><span id="statusText">starting…</span></div>
+  </header>
+
+  <div class="bar">
+    <input type="file" id="file" accept=".xml,.musicxml,.mxl,application/xml,text/xml" class="hidden">
+    <button class="primary" id="loadBtn">Load MusicXML</button>
+    <span class="title empty" id="songTitle">no song loaded — drop a .musicxml / .mxl file</span>
+  </div>
+
+  <div class="bar hidden" id="ctrls">
+    <div class="grp">hands
+      <div class="seg" id="handSeg">
+        <button data-hand="L">L</button>
+        <button data-hand="B" class="on">both</button>
+        <button data-hand="R">R</button>
+      </div>
+    </div>
+    <div class="grp">
+      <button class="sm" id="prevM">◀ m</button>
+      <span class="pill" id="measLabel">m.1</span>
+      <button class="sm" id="nextM">m ▶</button>
+    </div>
+    <div class="grp">loop
+      <button class="sm" id="setA">set A</button>
+      <span class="pill" id="loopLabel">off</span>
+      <button class="sm" id="setB">set B</button>
+      <button class="sm" id="loopToggle">loop</button>
+      <button class="sm" id="loopClear">clear</button>
+    </div>
+    <button class="sm" id="restart">⟲ restart</button>
+    <div class="grp">size
+      <button class="sm" id="zoomOut">A−</button>
+      <button class="sm" id="zoomIn">A+</button>
+    </div>
+    <button class="sm" id="keysToggle">hide keys</button>
+  </div>
+
+  <div class="scoreWrap empty" id="scoreWrap">
+    <div id="score"></div>
+    <div class="drop" id="drop"><b>Load a MusicXML score to practice.</b><br>
+      Export from MuseScore / Finale / Sibelius as <b>.musicxml</b> or <b>.mxl</b>.<br>
+      Pick a hand, loop a few bars, and play the highlighted notes — it waits for you.</div>
+  </div>
+
+  <div class="coach" id="coach">load a song to begin</div>
+
+  <div class="piano-wrap" id="pianoWrap">
+    <div class="piano-hint" id="pianoHint">tap to play · or connect a MIDI keyboard</div>
+    <div class="piano-scroll"><svg id="piano" viewBox="0 0 980 130" preserveAspectRatio="none" aria-label="piano"></svg></div>
+  </div>
+
+  <div class="foot" id="foot"></div>
+</div>
+
+<script src="vendor/verovio/verovio-toolkit-wasm.js"></script>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+
+/* ===================== input transport (ported from reading trainer) ===== */
+const API = location.protocol.indexOf("http")===0 ? location.origin+"/api" : null;
+const SHARP=["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
+const midiName=n=>SHARP[((n%12)+12)%12]+(Math.floor(n/12)-1);
+
+function setStatus(on,t){ $("dot").classList.toggle("on",on); $("statusText").textContent=t; }
+let localMidiCount=0, bridgeSocketOnline=false, bridgeOnline=false, bridgeMidiCount=0, bridgeSeenAt=0, bridgePollSeq=0;
+function updateInputStatus(){
+  if(localMidiCount>0){ setStatus(true,"MIDI · "+localMidiCount); $("pianoHint").textContent="MIDI connected · play to advance"; }
+  else if(bridgeOnline){ setStatus(bridgeMidiCount>0,"remote MIDI · "+bridgeMidiCount); $("pianoHint").textContent=bridgeMidiCount>0?"remote MIDI · play to advance":"bridge connected · waiting for MIDI"; }
+  else if(bridgeSocketOnline){ setStatus(false,"bridge ready"); $("pianoHint").textContent="bridge ready · open bridge.html on the MIDI computer"; }
+  else{ setStatus(false,"tap to play"); $("pianoHint").textContent="tap to play · or connect a MIDI keyboard"; }
+}
+function markBridge(meta){ bridgeOnline=true; bridgeSeenAt=Date.now(); if(typeof meta.midiInputs==="number") bridgeMidiCount=meta.midiInputs; updateInputStatus(); }
+function receiveBridgeEvent(m){
+  if(typeof m.seq==="number"){ if(m.seq<=bridgePollSeq) return; bridgePollSeq=m.seq; }
+  if(m.bridge) markBridge(m);
+  if(typeof m.note==="number"){ markBridge(m); handlePlay(m.note); }
+}
+setInterval(()=>{ if(bridgeOnline && Date.now()-bridgeSeenAt>6000){ bridgeOnline=false; bridgeMidiCount=0; updateInputStatus(); } },2000);
+function connectBridge(){
+  if(!API) return;
+  try{
+    const proto = location.protocol==="https:" ? "wss" : "ws";
+    const ws=new WebSocket(proto+"://"+location.host+"/ws");
+    ws.onopen=()=>{ bridgeSocketOnline=true; updateInputStatus(); };
+    ws.onmessage=ev=>{ try{ receiveBridgeEvent(JSON.parse(ev.data)); }catch(e){} };
+    ws.onclose=()=>{ bridgeSocketOnline=false; updateInputStatus(); setTimeout(connectBridge,1500); };
+    ws.onerror=()=>{ try{ws.close();}catch(e){} };
+  }catch(e){ setTimeout(connectBridge,3000); }
+}
+async function pollBridge(){
+  if(!API) return;
+  try{
+    const r=await fetch(API+"/bridge?since="+bridgePollSeq,{cache:"no-store"});
+    if(r.ok){ const j=await r.json();
+      for(const e of j.events||[]){ bridgePollSeq=Math.max(bridgePollSeq,e.seq||0); receiveBridgeEvent(e); }
+      if(typeof j.seq==="number") bridgePollSeq=Math.max(bridgePollSeq,j.seq);
+    }
+  }catch(e){}
+  setTimeout(pollBridge,350);
+}
+function onMIDI(e){ const [st,note,vel]=e.data; if((st&0xf0)===0x90&&vel>0) handlePlay(note); }
+function bindMIDI(a){ let c=0; for(const i of a.inputs.values()){ i.onmidimessage=onMIDI; c++; } localMidiCount=c; updateInputStatus(); }
+if(navigator.requestMIDIAccess){
+  navigator.requestMIDIAccess({sysex:false}).then(a=>{ bindMIDI(a); a.onstatechange=()=>bindMIDI(a); }).catch(()=>updateInputStatus());
+  $("foot").innerHTML='Desktop Chrome/Edge can read your keyboard over USB. On iPad, play by touch or via the Mac bridge.';
+}else{
+  $("foot").innerHTML='On iPad, Safari can\'t read MIDI — play by touch, or relay from a Mac via <b>bridge.html</b>.';
+}
+
+/* ===================== on-screen piano (guide + touch) ================== */
+const WHITE=new Set([0,2,4,5,7,9,11]);
+const PIANO_LO=36, PIANO_HI=96, PIANO_W=980;   // C2 .. C7
+function buildPiano(){
+  const svg=$("piano"), whites=[];
+  for(let m=PIANO_LO;m<=PIANO_HI;m++) if(WHITE.has(m%12)) whites.push(m);
+  const n=whites.length, WW=PIANO_W/n, H=130;
+  let w="",bk="";
+  whites.forEach((m,i)=>{ const x=i*WW;
+    w+=`<rect class="wkey key" data-midi="${m}" x="${x+0.5}" y="0" width="${WW-1}" height="${H}" rx="3"/>`;
+    if(m%12===0) w+=`<text class="klabel" x="${x+WW/2}" y="${H-7}">C${Math.floor(m/12)-1}</text>`;
+  });
+  whites.forEach((m,i)=>{ const up=m+1;
+    if(!WHITE.has(up%12) && up<=PIANO_HI){ const x=i*WW, bw=WW*0.62;
+      bk+=`<rect class="bkey key" data-midi="${up}" x="${x+WW-bw/2}" y="0" width="${bw}" height="${H*0.62}" rx="2"/>`; }
+  });
+  svg.innerHTML=w+bk;
+  svg.querySelectorAll(".key").forEach(el=>el.addEventListener("pointerdown",e=>{ e.preventDefault(); handlePlay(+el.dataset.midi); },{passive:false}));
+}
+const keyEl=m=>document.querySelector(`.key[data-midi="${m}"]`);
+function clearKeyClass(c){ document.querySelectorAll(".key."+c).forEach(e=>e.classList.remove(c)); }
+function flashKey(m){ const k=keyEl(m); if(!k) return; k.classList.add("hit"); setTimeout(()=>k.classList.remove("hit"),200); }
+function showTargetKeys(midis){ clearKeyClass("target"); for(const m of midis){ const k=keyEl(m); if(k) k.classList.add("target"); } }
+
+/* ===================== Verovio: render + model ========================= */
+let tk=null, vrvReady=false, loaded=false;
+let scale=parseInt(localStorage.getItem("play_scale")||"42",10);
+let lastXML=null, lastIsZip=false, lastZipBuf=null;
+
+function whenReady(cb){
+  if(vrvReady){ cb(); return; }
+  const tryInit=()=>{ if(vrvReady) return true; try{ tk=new verovio.toolkit(); vrvReady=true; return true; }catch(e){ return false; } };
+  if(window.verovio && verovio.module) verovio.module.onRuntimeInitialized=()=>{ if(tryInit()) cb(); };
+  const iv=setInterval(()=>{ if(tryInit()){ clearInterval(iv); cb(); } },60);
+}
+
+function vrvOptions(){
+  const px=Math.max(360,$("scoreWrap").clientWidth-20);
+  return {
+    scale, pageWidth: Math.round(px*100/scale), adjustPageHeight:true,
+    breaks:"auto", header:"none", footer:"none",
+    pageMarginTop:30, pageMarginBottom:30, pageMarginLeft:20, pageMarginRight:20,
+    spacingStaff:6, spacingSystem:14, svgViewBox:true, svgHtml5:true
+  };
+}
+
+function pitchOf(id){ try{ const v=tk.getMIDIValuesForElement(id); const p=v&&v.pitch; return typeof p==="number"?p:null; }catch(e){ return null; } }
+
+let steps=[], measures=[], measureFirstStep={}, staffOf={};
+function buildModel(){
+  staffOf={}; steps=[]; measures=[]; measureFirstStep={};
+  const dom=new DOMParser().parseFromString(tk.getMEI({}),"application/xml");
+  const xid=el=>el.getAttribute("xml:id")||el.getAttribute("id");
+
+  const measureDocIndex={};
+  [...dom.getElementsByTagName("measure")].forEach((m,i)=>{
+    const id=xid(m); measures.push({id,n:m.getAttribute("n")||String(i+1)}); measureDocIndex[id]=i;
+  });
+
+  const skip=new Set(), tieEnd=new Set(), chordChildren={};
+  for(const nt of dom.getElementsByTagName("note")){
+    const id=xid(nt); if(!id) continue;
+    let p=nt.parentNode, st=null;
+    while(p && p.nodeType===1){ if(p.localName==="staff"){ st=p.getAttribute("n"); break; } p=p.parentNode; }
+    staffOf[id]=st?parseInt(st,10):1;
+    if(nt.getAttribute("grace")) skip.add(id);
+    const tie=nt.getAttribute("tie"); if(tie==="t"||tie==="m") tieEnd.add(id);
+  }
+  for(const ch of dom.getElementsByTagName("chord")){
+    const cid=xid(ch); if(!cid) continue;
+    chordChildren[cid]=[...ch.getElementsByTagName("note")].map(xid).filter(Boolean);
+  }
+  for(const t of dom.getElementsByTagName("tie")){ const e=t.getAttribute("endid"); if(e) tieEnd.add(e.replace(/^#/,"")); }
+
+  const tm=tk.renderToTimemap({includeMeasures:true});
+  let curMeas=0;
+  for(const ev of tm){
+    if(ev.measureOn!==undefined && ev.measureOn in measureDocIndex) curMeas=measureDocIndex[ev.measureOn];
+    const ons=ev.on||[]; if(!ons.length) continue;
+    const notes=[];
+    for(const raw of ons){
+      const ids = chordChildren[raw] || [raw];
+      for(const id of ids){
+        if(skip.has(id)||tieEnd.has(id)) continue;
+        const midi=pitchOf(id); if(midi==null) continue;
+        notes.push({id,midi,staff:staffOf[id]||1});
+      }
+    }
+    if(notes.length) steps.push({tstamp:ev.tstamp, m:curMeas, notes});
+  }
+  steps.forEach((s,i)=>{ if(measureFirstStep[s.m]===undefined) measureFirstStep[s.m]=i; });
+}
+
+function renderScore(){
+  if(!loaded) return;
+  tk.setOptions(vrvOptions());
+  tk.redoLayout ? tk.redoLayout() : null;
+  $("score").innerHTML=tk.renderToSVG(1);
+}
+
+/* ===================== loading ========================================= */
+function setTitle(name){ const t=$("songTitle"); t.textContent=name||"loaded score"; t.classList.toggle("empty",!name); }
+
+function loadParsed(name){
+  buildModel();
+  if(!steps.length){ $("coach").innerHTML='<span style="color:var(--red)">No playable notes found in that file.</span>'; return; }
+  loaded=true;
+  $("scoreWrap").classList.remove("empty"); $("drop").classList.add("hidden");
+  $("ctrls").classList.remove("hidden");
+  renderScore();
+  clearLoop(); setHand(hand);
+  seekStep(0);
+  setTitle(name);
+  persistSong();
+}
+
+function loadXMLString(xml,name){
+  whenReady(()=>{ try{ tk.loadData(xml); lastXML=xml; lastIsZip=false; loadParsed(name); }
+    catch(e){ $("coach").innerHTML='<span style="color:var(--red)">Could not parse that MusicXML.</span>'; } });
+}
+function loadZip(buf,name){
+  whenReady(()=>{ try{ const u8=new Uint8Array(buf); tk.loadZipDataBuffer(u8,u8.length); lastZipBuf=buf; lastIsZip=true; lastXML=null; loadParsed(name); }
+    catch(e){ $("coach").innerHTML='<span style="color:var(--red)">Could not read that .mxl archive.</span>'; } });
+}
+function handleFile(f){
+  if(!f) return;
+  const name=f.name.replace(/\.(musicxml|xml|mxl)$/i,"");
+  if(/\.mxl$/i.test(f.name)){ const r=new FileReader(); r.onload=()=>loadZip(r.result,name); r.readAsArrayBuffer(f); }
+  else{ const r=new FileReader(); r.onload=()=>loadXMLString(r.result,name); r.readAsText(f); }
+}
+$("loadBtn").addEventListener("click",()=>$("file").click());
+$("file").addEventListener("change",e=>handleFile(e.target.files[0]));
+// drag & drop onto the score area
+const sw=$("scoreWrap");
+["dragenter","dragover"].forEach(ev=>sw.addEventListener(ev,e=>{ e.preventDefault(); $("drop").classList.add("over"); }));
+["dragleave","drop"].forEach(ev=>sw.addEventListener(ev,e=>{ e.preventDefault(); $("drop").classList.remove("over"); }));
+sw.addEventListener("drop",e=>{ const f=e.dataTransfer.files[0]; if(f) handleFile(f); });
+
+/* keep last song across reloads (local only; XML text or zip as base64) */
+function persistSong(){
+  try{
+    const meta={name:$("songTitle").textContent, scale, hand};
+    localStorage.setItem("play_meta",JSON.stringify(meta));
+    if(!lastIsZip && lastXML && lastXML.length<4_000_000) localStorage.setItem("play_xml",lastXML);
+    else localStorage.removeItem("play_xml");   // skip giant / zip payloads
+  }catch(e){}
+}
+function restoreSong(){
+  let meta={}; try{ meta=JSON.parse(localStorage.getItem("play_meta")||"{}"); }catch(e){}
+  const xml=localStorage.getItem("play_xml");
+  if(xml){ hand=meta.hand||hand; loadXMLString(xml,meta.name); }
+}
+
+/* ===================== practice engine ================================= */
+let hand="B";                         // "L" | "B" | "R"
+let stepIdx=0, pressed=new Set();
+let loopA=null, loopB=null, loopOn=false;   // measure indices
+const staffActive=s=> hand==="B" ? true : (hand==="R" ? s===1 : s>=2);
+function requiredMidis(step){ const out=new Set(); for(const nt of step.notes) if(staffActive(nt.staff)) out.add(nt.midi); return out; }
+
+function loopRange(){
+  if(!loopOn || loopA==null || loopB==null) return null;
+  const a=Math.min(loopA,loopB), b=Math.max(loopA,loopB);
+  return [a,b];
+}
+function highlightStep(){
+  const score=$("score");
+  score.querySelectorAll(".note.cur,.note.cur2").forEach(e=>e.classList.remove("cur","cur2"));
+  const step=steps[stepIdx]; if(!step) return;
+  let first=null;
+  for(const nt of step.notes){
+    const el=score.querySelector('[data-id="'+nt.id+'"]');
+    if(!el) continue;
+    el.classList.add(staffActive(nt.staff)?"cur":"cur2");
+    if(staffActive(nt.staff) && !first) first=el;
+  }
+  if(first){
+    const cr=first.getBoundingClientRect(), pr=sw.getBoundingClientRect();
+    sw.scrollTo({top: sw.scrollTop + (cr.top+cr.height/2) - (pr.top+pr.height/2), behavior:"smooth"});
+  }
+  showTargetKeys([...requiredMidis(step)]);
+}
+function markDone(step){
+  const score=$("score");
+  for(const nt of step.notes){ if(!staffActive(nt.staff)) continue;
+    const el=score.querySelector('[data-id="'+nt.id+'"]'); if(el){ el.classList.remove("cur"); el.classList.add("done"); } }
+}
+function clearDone(){ $("score").querySelectorAll(".note.done").forEach(e=>e.classList.remove("done")); }
+
+function measLabel(i){ const m=measures[i]; return "m."+(m?m.n:(i+1)); }
+function updateMeasureUI(){
+  const step=steps[stepIdx];
+  $("measLabel").textContent = step ? measLabel(step.m) : "—";
+  const r=loopRange();
+  $("loopLabel").textContent = (loopA!=null||loopB!=null)
+    ? (measLabel(loopA??loopB)+"–"+measLabel(loopB??loopA)+(loopOn?" ●":" ○"))
+    : "off";
+  $("loopLabel").classList.toggle("on",!!r);
+}
+
+function coachForStep(){
+  const step=steps[stepIdx]; if(!step){ $("coach").textContent="end of piece — ⟲ restart"; return; }
+  const req=[...requiredMidis(step)];
+  if(!req.length){ $("coach").innerHTML=`${measLabel(step.m)} · resting (${hand==="R"?"left":"right"} hand) — keep going`; return; }
+  const names=req.sort((a,b)=>a-b).map(midiName).join(" · ");
+  $("coach").innerHTML=`${measLabel(step.m)} · play <span class="nm">${names}</span>`;
+}
+
+function pastLoop(idx){ const r=loopRange(); if(!r) return false; const s=steps[idx]; return !s || s.m>r[1]; }
+function loopStartStep(){ const r=loopRange(); if(!r) return 0; let mi=r[0],i;
+  while((i=measureFirstStep[mi])===undefined && mi<=r[1]) mi++; return i??0; }
+function showEnd(){
+  $("score").querySelectorAll(".note.cur,.note.cur2").forEach(e=>e.classList.remove("cur","cur2"));
+  clearKeyClass("target");
+  $("coach").innerHTML='<span class="ok">✓ reached the end</span> — ⟲ restart, or set a loop';
+  updateMeasureUI();
+}
+function enterStep(){
+  pressed.clear();
+  let guard=0;
+  while(true){
+    if(pastLoop(stepIdx)){ const r=loopRange();
+      if(r){ stepIdx=loopStartStep(); clearDone(); } else { showEnd(); return; } }
+    if(stepIdx>=steps.length){ showEnd(); return; }
+    if(requiredMidis(steps[stepIdx]).size>0) break;     // auto-skip steps idle for the active hand
+    stepIdx++; if(++guard>steps.length+2){ break; }
+  }
+  highlightStep(); coachForStep(); updateMeasureUI();
+}
+function advance(){
+  const step=steps[stepIdx]; if(step) markDone(step);
+  stepIdx++;
+  enterStep();
+}
+
+function seekStep(i){ stepIdx=Math.max(0,Math.min(i,steps.length-1)); clearDone(); enterStep(); }
+function seekMeasure(mi){ mi=Math.max(0,Math.min(mi,measures.length-1));
+  let i=measureFirstStep[mi];
+  while(i===undefined && mi<measures.length){ mi++; i=measureFirstStep[mi]; }   // skip empty measures
+  if(i===undefined) return; seekStep(i);
+}
+
+function handlePlay(midi){
+  flashKey(midi);
+  if(!loaded || !steps[stepIdx]) return;
+  const req=requiredMidis(steps[stepIdx]);
+  if(!req.size) return;
+  pressed.add(midi);
+  // satisfied when every required note has been pressed since entering this step
+  for(const need of req) if(!pressed.has(need)) return;
+  // mark the matched keys briefly + advance
+  advance();
+}
+
+/* ===================== controls ======================================== */
+function setHand(h){ hand=h;
+  $("handSeg").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.hand===h));
+  if(loaded){ clearDone(); enterStep(); persistSong(); }
+}
+$("handSeg").addEventListener("click",e=>{ const b=e.target.closest("button"); if(b) setHand(b.dataset.hand); });
+$("prevM").addEventListener("click",()=>{ const cur=steps[stepIdx]; if(cur) seekMeasure(cur.m-1); });
+$("nextM").addEventListener("click",()=>{ const cur=steps[stepIdx]; if(cur) seekMeasure(cur.m+1); });
+$("setA").addEventListener("click",()=>{ const cur=steps[stepIdx]; if(cur){ loopA=cur.m; if(loopB==null)loopB=cur.m; loopOn=true; seekMeasure(Math.min(loopA,loopB)); updateMeasureUI(); } });
+$("setB").addEventListener("click",()=>{ const cur=steps[stepIdx]; if(cur){ loopB=cur.m; if(loopA==null)loopA=cur.m; loopOn=true; updateMeasureUI(); } });
+$("loopToggle").addEventListener("click",()=>{ if(loopA==null&&loopB==null) return; loopOn=!loopOn; updateMeasureUI(); });
+$("loopClear").addEventListener("click",()=>clearLoop());
+function clearLoop(){ loopA=loopB=null; loopOn=false; updateMeasureUI(); }
+$("restart").addEventListener("click",()=>{ const r=loopRange(); seekMeasure(r?r[0]:0); });
+$("zoomIn").addEventListener("click",()=>setScale(scale+6));
+$("zoomOut").addEventListener("click",()=>setScale(scale-6));
+function setScale(s){ scale=Math.max(24,Math.min(72,s)); localStorage.setItem("play_scale",scale); if(loaded){ renderScore(); enterStep(); } }
+let keysVisible=localStorage.getItem("play_keys")!=="0";
+function setKeys(on){ keysVisible=on; localStorage.setItem("play_keys",on?"1":"0");
+  $("pianoWrap").classList.toggle("hidden",!on); $("keysToggle").textContent=on?"hide keys":"show keys"; }
+$("keysToggle").addEventListener("click",()=>setKeys(!keysVisible));
+
+/* ===================== init ============================================ */
+buildPiano(); setKeys(keysVisible); updateInputStatus();
+connectBridge(); pollBridge();
+whenReady(()=>{ restoreSong(); });
+let rt; window.addEventListener("resize",()=>{ clearTimeout(rt); rt=setTimeout(()=>{ if(loaded){ renderScore(); enterStep(); } },150); });
+</script>
+</body>
+</html>

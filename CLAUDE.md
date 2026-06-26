@@ -1,19 +1,27 @@
 # CLAUDE.md
 
 ## Why
-A piano speed-trainer. Two browser drills that grade you on reaction time and
+A piano speed-trainer. Browser drills that grade you on reaction time and
 schedule weak items with latency-weighted spaced repetition:
 - **Reading** — read a note on the grand staff, play the key.
 - **Chords/scales** — read a theory label ("G major scale", "C dominant 7th"),
   play the right keys.
 Goal is instinctive recognition: symbol/label -> fingers, fast.
 
+Plus a **song-practice** mode (Flowkey-style) that is *not* a speed drill: load
+your own sheet music and play it, one chord at a time. It waits for the correct
+notes before advancing, loops a measure range, and isolates left/right/both
+hands.
+
 ## What
 - **Backend**: one FastAPI app (`app.py`) that serves the static frontend and a
   small sync + MIDI-bridge API, backed by SQLite.
 - **Frontend**: vanilla JS, no build step. Each trainer is a self-contained
-  HTML page in `static/`. VexFlow (music engraving) is vendored at
-  `static/vendor/vexflow.js` — do not swap for a CDN; offline must keep working.
+  HTML page in `static/`. Two engraving engines are vendored — do not swap
+  either for a CDN; offline must keep working:
+  - `static/vendor/vexflow.js` — VexFlow, used by the reading/chords drills.
+  - `static/vendor/verovio/verovio-toolkit-wasm.js` — Verovio (WASM, ~7 MB),
+    used by the song-practice page to render MusicXML and drive wait-mode.
 - **Persistence**: SQLite at `$REFLEX_DB` (default `/data/reflex.db`). `kv` holds
   per-trainer mastery state (`state:<app>`); `sessions` logs each finished
   session. Progress is namespaced per trainer via `?app=reflex` / `?app=chords`.
@@ -28,7 +36,8 @@ Run locally (uv):
 mkdir -p data
 REFLEX_DB=./data/reflex.db uv run uvicorn app:app --host 0.0.0.0 --port 8000
 ```
-Open `http://localhost:8000` (reading) and `/chords.html` (chords).
+Open `http://localhost:8000` (reading), `/chords.html` (chords), and
+`/play.html` (song practice). The trainers cross-link in their headers.
 
 Key files:
 - `app.py` — endpoints + WS hub + SQLite. API: `GET/PUT /api/progress`,
@@ -36,14 +45,35 @@ Key files:
   `?app=`), `WS /ws`, `POST/GET /api/bridge`.
 - `static/index.html` — reading trainer (single notes, C3-C6 grand staff).
 - `static/chords.html` — chord/scale trainer (triads, scales, 7ths, 12 roots).
+- `static/play.html` — song practice. Loads a user-supplied MusicXML/`.mxl`,
+  renders it with Verovio, and runs a wait-mode engine (see below). No backend
+  or library — fully client-side; the file never leaves the browser.
 - `static/bridge.html` — Mac-side MIDI capture page; posts notes to the bridge.
-- `static/vendor/vexflow.js` — vendored engraving engine.
+- `static/vendor/vexflow.js` — vendored engraving engine (reading/chords).
+- `static/vendor/verovio/` — vendored Verovio toolkit (song practice).
+
+### Song-practice engine (`play.html`)
+The hard part lives client-side. On load: `tk.loadData(xml)` (or
+`loadZipDataBuffer` for `.mxl`), then build a step list from
+`tk.renderToTimemap()` — each timemap entry's `on[]` note ids become a chord
+"step". Per note: MIDI pitch from `tk.getMIDIValuesForElement(id).pitch`
+(**only valid after renderToTimemap/render**), staff number parsed from the MEI
+(`tk.getMEI()`), measure index from the timemap's `measureOn`. Tied-note ends
+and grace notes are excluded as required onsets. Wait-mode: highlight the
+current step's notes (filtered by active hand), accumulate played notes, and
+advance once every required pitch has been pressed. Loop bounds are **measure
+indices**, not step indices (a measure can repeat). Verovio is configured with
+`svgHtml5:true`, so SVG note ids land on `data-id` (not `id`) — select highlight
+targets with `[data-id="..."]`.
 
 ## Conventions / constraints
-- No frontend build/bundler. Keep pages dependency-free except vendored VexFlow.
+- No frontend build/bundler. Keep pages dependency-free except vendored VexFlow
+  and Verovio.
 - Frontend auto-detects transport: served over http -> syncs to server + bridge;
   opened as a file or static host with no `/api` -> falls back to `localStorage`.
-  Keep that fallback intact in any frontend change.
+  Keep that fallback intact in any frontend change. `play.html` reuses the same
+  input layer (Web MIDI + bridge + touch piano) but keeps its own progress
+  (loaded song + settings) in `localStorage` only — it has no server endpoints.
 - SRS uses stdlib `sqlite3` only; don't add an ORM. Keep endpoints thin.
 - Grading: per-note latency thresholds (INSTINCT < 700ms, GOOD < 1300ms). Chords
   and scales grade on latency / note-count so they're comparable.
@@ -56,8 +86,16 @@ Key files:
 - `pyproject.toml` pins `requires-python >=3.14`; make sure your local
   interpreter satisfies it (or relax the pin) before running.
 - Don't commit `data/` (SQLite + progress) — it's gitignored.
+- **Verovio call order**: `getMIDIValuesForElement` returns `undefined` pitch
+  until `renderToTimemap()` (or a render) has run for the loaded score. Build the
+  step list off the timemap first, then read pitches.
+- **MusicXML accidentals**: Verovio's importer takes the notated `<accidental>`,
+  not just `<alter>`. Real exports (MuseScore/Finale/Sibelius) always include
+  both, so this is only a trap for hand-written test files.
+- Song practice needs **uncompressed `.musicxml`/`.xml` or `.mxl`**. PDF/image
+  scans (e.g. most of IMSLP) won't work — they aren't structured note data.
 
 ## Workflow
 Explore -> plan -> implement -> commit. Prefer small diffs. Run the server and
-click through both trainers after frontend changes. Use conventional commit
+click through the trainers after frontend changes. Use conventional commit
 prefixes (feat:, fix:, refactor:, docs:).
