@@ -53,7 +53,12 @@
   .grp{display:inline-flex; align-items:center; gap:6px; font-family:var(--mono); font-size:12px; color:var(--muted)}
   .grp b{color:var(--ink)}
   .pill{font-family:var(--mono); font-size:12px; color:var(--muted); border:1px solid var(--line); border-radius:8px; padding:7px 9px}
-  .pill.on{color:var(--amber); border-color:rgba(244,169,60,.5)}
+  .pill.on{color:var(--violet); border-color:rgba(157,140,255,.6); background:rgba(157,140,255,.1)}
+  button.sm.on{background:var(--violet); color:#0C0916; border-color:var(--violet); font-weight:800}
+  .hint{font-family:var(--mono); font-size:12px; line-height:1.55; color:var(--muted);
+    background:var(--panel); border:1px solid var(--line); border-left:3px solid var(--violet);
+    border-radius:8px; padding:8px 12px}
+  .hint b{color:var(--violet)} .hint .k{color:var(--ink)}
   .hidden{display:none !important}
 
   .scoreWrap{
@@ -67,6 +72,9 @@
   #score .note.done, #score .note.done *{ fill:#9AA6BC; }
   #score .note.cur, #score .note.cur *{ fill:#7B5Cff; }
   #score .note.cur2, #score .note.cur2 *{ fill:#C2B6FF; }
+  /* shaded band behind the looped bars */
+  #score .loopband{ fill:rgba(157,140,255,.15); stroke:rgba(157,140,255,.55); stroke-width:1.5; }
+  #score .loopband.edge{ fill:rgba(157,140,255,.28); }
   .drop{color:#5B6478; font-size:15px; text-align:center; line-height:1.7; padding:24px}
   .drop b{color:#1B2130}
   .drop.over{color:var(--violet)}
@@ -118,10 +126,10 @@
       <button class="sm" id="nextM">m ▶</button>
     </div>
     <div class="grp">loop
-      <button class="sm" id="setA">set A</button>
-      <span class="pill" id="loopLabel">off</span>
-      <button class="sm" id="setB">set B</button>
-      <button class="sm" id="loopToggle">loop</button>
+      <button class="sm" id="setA" title="Mark the bar you're on as the loop START">⟮ start</button>
+      <span class="pill" id="loopLabel">none</span>
+      <button class="sm" id="setB" title="Mark the bar you're on as the loop END">end ⟯</button>
+      <button class="sm" id="loopToggle" title="Pause / resume looping (keeps the range)">loop: off</button>
       <button class="sm" id="loopClear">clear</button>
     </div>
     <button class="sm" id="restart">⟲ restart</button>
@@ -131,6 +139,8 @@
     </div>
     <button class="sm" id="keysToggle">hide keys</button>
   </div>
+
+  <div class="hint hidden" id="hint"></div>
 
   <div class="scoreWrap empty" id="scoreWrap">
     <div id="score"></div>
@@ -253,13 +263,13 @@ function vrvOptions(){
 
 function pitchOf(id){ try{ const v=tk.getMIDIValuesForElement(id); const p=v&&v.pitch; return typeof p==="number"?p:null; }catch(e){ return null; } }
 
-let steps=[], measures=[], measureFirstStep={}, staffOf={};
+let steps=[], measures=[], measureFirstStep={}, staffOf={}, measureIndexById={};
 function buildModel(){
-  staffOf={}; steps=[]; measures=[]; measureFirstStep={};
+  staffOf={}; steps=[]; measures=[]; measureFirstStep={}; measureIndexById={};
   const dom=new DOMParser().parseFromString(tk.getMEI({}),"application/xml");
   const xid=el=>el.getAttribute("xml:id")||el.getAttribute("id");
 
-  const measureDocIndex={};
+  const measureDocIndex=measureIndexById;
   [...dom.getElementsByTagName("measure")].forEach((m,i)=>{
     const id=xid(m); measures.push({id,n:m.getAttribute("n")||String(i+1)}); measureDocIndex[id]=i;
   });
@@ -303,6 +313,44 @@ function renderScore(){
   tk.setOptions(vrvOptions());
   tk.redoLayout ? tk.redoLayout() : null;
   $("score").innerHTML=tk.renderToSVG(1);
+  drawLoopOverlay();
+}
+
+/* shade the looped bars directly on the engraving so the range is obvious */
+const SVGNS="http://www.w3.org/2000/svg";
+function bboxInRoot(el){
+  const bb=el.getBBox(), m=el.getCTM(); if(!m) return null;
+  let minX=1e9,minY=1e9,maxX=-1e9,maxY=-1e9;
+  for(const [x,y] of [[bb.x,bb.y],[bb.x+bb.width,bb.y],[bb.x,bb.y+bb.height],[bb.x+bb.width,bb.y+bb.height]]){
+    const X=m.a*x+m.c*y+m.e, Y=m.b*x+m.d*y+m.f;
+    minX=Math.min(minX,X); minY=Math.min(minY,Y); maxX=Math.max(maxX,X); maxY=Math.max(maxY,Y);
+  }
+  return {x:minX,y:minY,w:maxX-minX,h:maxY-minY};
+}
+let _loopSig=null;
+function drawLoopOverlay(){
+  const svg=$("score").querySelector("svg"); if(!svg) return;
+  const r=loopRange();
+  const sig=r?r[0]+":"+r[1]:"none";
+  const existing=svg.querySelector("#loopOverlay");
+  if(existing && _loopSig===sig) return;          // unchanged + still drawn -> skip (no per-step flicker)
+  if(existing) existing.remove();
+  _loopSig=sig;
+  if(!r) return;
+  const g=document.createElementNS(SVGNS,"g"); g.id="loopOverlay";
+  for(const el of svg.querySelectorAll(".measure")){
+    const idx=measureIndexById[el.getAttribute("data-id")];
+    if(idx===undefined || idx<r[0] || idx>r[1]) continue;
+    const b=bboxInRoot(el); if(!b) continue;
+    const rect=document.createElementNS(SVGNS,"rect");
+    const padY=22;
+    rect.setAttribute("x",b.x-2); rect.setAttribute("y",b.y-padY);
+    rect.setAttribute("width",b.w+4); rect.setAttribute("height",b.h+padY*2);
+    rect.setAttribute("rx","6");
+    rect.setAttribute("class","loopband"+((idx===r[0]||idx===r[1])?" edge":""));
+    g.appendChild(rect);
+  }
+  svg.insertBefore(g, svg.firstChild);   // behind the notes
 }
 
 /* ===================== loading ========================================= */
@@ -402,10 +450,29 @@ function updateMeasureUI(){
   const step=steps[stepIdx];
   $("measLabel").textContent = step ? measLabel(step.m) : "—";
   const r=loopRange();
-  $("loopLabel").textContent = (loopA!=null||loopB!=null)
-    ? (measLabel(loopA??loopB)+"–"+measLabel(loopB??loopA)+(loopOn?" ●":" ○"))
-    : "off";
+  const haveA=loopA!=null, haveB=loopB!=null;
+  // range pill
+  $("loopLabel").textContent = (haveA||haveB)
+    ? measLabel(haveA?loopA:loopB)+"–"+measLabel(haveB?loopB:loopA)
+    : "none";
   $("loopLabel").classList.toggle("on",!!r);
+  // button states
+  $("setA").classList.toggle("on",haveA);
+  $("setB").classList.toggle("on",haveB);
+  $("loopToggle").classList.toggle("on",loopOn);
+  $("loopToggle").textContent = "loop: "+(loopOn?"on":"off");
+  // contextual hint
+  const h=$("hint"); h.classList.remove("hidden");
+  if(!haveA && !haveB){
+    h.innerHTML='<b>Repeat a passage:</b> step to a bar with <span class="k">◀ m</span> / <span class="k">m ▶</span>, press <span class="k">⟮ start</span>, step to the last bar, press <span class="k">end ⟯</span>. The shaded bars repeat until you nail them.';
+  } else if(haveA && !haveB){
+    h.innerHTML='Start set at <b>'+measLabel(loopA)+'</b>. Now step to the <b>last</b> bar of the passage and press <span class="k">end ⟯</span>.';
+  } else if(r){
+    h.innerHTML='Looping <b>'+measLabel(r[0])+'–'+measLabel(r[1])+'</b> (shaded). Play through — it jumps back automatically. <span class="k">loop: on</span> pauses it · <span class="k">clear</span> removes it.';
+  } else {
+    h.innerHTML='Loop <b>'+measLabel(Math.min(loopA,loopB))+'–'+measLabel(Math.max(loopA,loopB))+'</b> is paused. Press <span class="k">loop: off</span> to resume.';
+  }
+  drawLoopOverlay();
 }
 
 function coachForStep(){
@@ -470,8 +537,10 @@ function setHand(h){ hand=h;
 $("handSeg").addEventListener("click",e=>{ const b=e.target.closest("button"); if(b) setHand(b.dataset.hand); });
 $("prevM").addEventListener("click",()=>{ const cur=steps[stepIdx]; if(cur) seekMeasure(cur.m-1); });
 $("nextM").addEventListener("click",()=>{ const cur=steps[stepIdx]; if(cur) seekMeasure(cur.m+1); });
-$("setA").addEventListener("click",()=>{ const cur=steps[stepIdx]; if(cur){ loopA=cur.m; if(loopB==null)loopB=cur.m; loopOn=true; seekMeasure(Math.min(loopA,loopB)); updateMeasureUI(); } });
-$("setB").addEventListener("click",()=>{ const cur=steps[stepIdx]; if(cur){ loopB=cur.m; if(loopA==null)loopA=cur.m; loopOn=true; updateMeasureUI(); } });
+// "start" just marks the bar and pauses looping so you can scrub freely to the end bar
+$("setA").addEventListener("click",()=>{ const cur=steps[stepIdx]; if(cur){ loopA=cur.m; loopOn=false; updateMeasureUI(); } });
+// "end" marks the bar, activates the loop, and drops you at the loop's first bar
+$("setB").addEventListener("click",()=>{ const cur=steps[stepIdx]; if(cur){ loopB=cur.m; if(loopA==null)loopA=cur.m; loopOn=true; seekMeasure(Math.min(loopA,loopB)); updateMeasureUI(); } });
 $("loopToggle").addEventListener("click",()=>{ if(loopA==null&&loopB==null) return; loopOn=!loopOn; updateMeasureUI(); });
 $("loopClear").addEventListener("click",()=>clearLoop());
 function clearLoop(){ loopA=loopB=null; loopOn=false; updateMeasureUI(); }
