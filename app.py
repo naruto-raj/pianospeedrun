@@ -38,6 +38,11 @@ def init():
             instinct  INTEGER
         )"""
     )
+    # migration: tag sessions with which trainer they came from
+    try:
+        c.execute("ALTER TABLE sessions ADD COLUMN app TEXT DEFAULT 'reflex'")
+    except sqlite3.OperationalError:
+        pass  # column already exists
     c.commit()
     c.close()
 
@@ -47,22 +52,25 @@ app = FastAPI(title="REFLEX")
 
 
 @app.get("/api/progress")
-def get_progress():
+def get_progress(app: str = "reflex"):
     c = db()
-    r = c.execute("SELECT v FROM kv WHERE k='state'").fetchone()
+    r = c.execute("SELECT v FROM kv WHERE k=?", ("state:" + app,)).fetchone()
+    if r is None and app == "reflex":  # fall back to pre-namespacing key
+        r = c.execute("SELECT v FROM kv WHERE k='state'").fetchone()
     c.close()
     return {"state": json.loads(r["v"]) if r else {}}
 
 
 @app.put("/api/progress")
-async def put_progress(req: Request):
+async def put_progress(req: Request, app: str = "reflex"):
     body = await req.json()
+    app = body.get("app", app)
     state = body.get("state", {})
     c = db()
     c.execute(
-        "INSERT INTO kv(k, v) VALUES('state', ?) "
+        "INSERT INTO kv(k, v) VALUES(?, ?) "
         "ON CONFLICT(k) DO UPDATE SET v = excluded.v",
-        (json.dumps(state),),
+        ("state:" + app, json.dumps(state)),
     )
     c.commit()
     c.close()
@@ -72,15 +80,16 @@ async def put_progress(req: Request):
 @app.post("/api/session")
 async def post_session(req: Request):
     b = await req.json()
+    app = b.get("app", "reflex")
     notes = int(b.get("notes", 0) or 0)
     correct = int(b.get("correct", 0) or 0)
     acc = round(correct / notes, 4) if notes else 0.0
     ts = datetime.datetime.utcnow().isoformat(timespec="seconds") + "Z"
     c = db()
     c.execute(
-        "INSERT INTO sessions(ts, notes, correct, accuracy, median_ms, instinct) "
-        "VALUES(?,?,?,?,?,?)",
-        (ts, notes, correct, acc, b.get("median_ms"), int(b.get("instinct", 0) or 0)),
+        "INSERT INTO sessions(ts, notes, correct, accuracy, median_ms, instinct, app) "
+        "VALUES(?,?,?,?,?,?,?)",
+        (ts, notes, correct, acc, b.get("median_ms"), int(b.get("instinct", 0) or 0), app),
     )
     c.commit()
     c.close()
@@ -88,24 +97,32 @@ async def post_session(req: Request):
 
 
 @app.get("/api/sessions")
-def get_sessions(limit: int = 100):
+def get_sessions(limit: int = 100, app: str | None = None):
     c = db()
-    rows = c.execute(
-        "SELECT * FROM sessions ORDER BY id DESC LIMIT ?", (limit,)
-    ).fetchall()
+    if app:
+        rows = c.execute(
+            "SELECT * FROM sessions WHERE app=? ORDER BY id DESC LIMIT ?", (app, limit)
+        ).fetchall()
+    else:
+        rows = c.execute(
+            "SELECT * FROM sessions ORDER BY id DESC LIMIT ?", (limit,)
+        ).fetchall()
     c.close()
     return {"sessions": [dict(r) for r in rows]}
 
 
 @app.get("/api/stats")
-def get_stats():
+def get_stats(app: str | None = None):
     c = db()
+    where = "WHERE app=?" if app else ""
+    params = (app,) if app else ()
     r = c.execute(
         "SELECT COUNT(*) sessions, COALESCE(SUM(notes),0) notes, "
         "COALESCE(SUM(correct),0) correct, "
         "ROUND(AVG(accuracy),4) avg_accuracy, "
         "ROUND(AVG(median_ms)) avg_median_ms "
-        "FROM sessions"
+        "FROM sessions " + where,
+        params,
     ).fetchone()
     c.close()
     return dict(r)
