@@ -492,11 +492,12 @@ function showEnd(){
   $("coach").innerHTML='<span class="ok">✓ reached the end</span> — ⟲ restart, or set a loop';
   updateMeasureUI();
 }
+let seeking=false;   // explicit navigation shouldn't get yanked around by the active loop
 function enterStep(){
   pressed.clear();
   let guard=0;
   while(true){
-    if(pastLoop(stepIdx)){ const r=loopRange();
+    if(!seeking && pastLoop(stepIdx)){ const r=loopRange();
       if(r){ stepIdx=loopStartStep(); clearDone(); } else { showEnd(); return; } }
     if(stepIdx>=steps.length){ showEnd(); return; }
     if(requiredMidis(steps[stepIdx]).size>0) break;     // auto-skip steps idle for the active hand
@@ -510,11 +511,27 @@ function advance(){
   enterStep();
 }
 
-function seekStep(i){ stepIdx=Math.max(0,Math.min(i,steps.length-1)); clearDone(); enterStep(); }
+function seekStep(i){ stepIdx=Math.max(0,Math.min(i,steps.length-1)); clearDone();
+  seeking=true; enterStep(); seeking=false; }
 function seekMeasure(mi){ mi=Math.max(0,Math.min(mi,measures.length-1));
   let i=measureFirstStep[mi];
   while(i===undefined && mi<measures.length){ mi++; i=measureFirstStep[mi]; }   // skip empty measures
   if(i===undefined) return; seekStep(i);
+}
+// the measure the cursor is in (or the last measure when sitting on the end state)
+function curMeasure(){ const s=steps[stepIdx]; return s ? s.m : (steps.length?steps[steps.length-1].m:0); }
+// step to an adjacent bar that actually moves the cursor (skips empty/idle bars; survives the end state)
+function gotoAdjacentMeasure(dir){
+  if(!steps.length) return;
+  const startIdx=Math.min(stepIdx,steps.length-1), cm=curMeasure();
+  if(dir<0){
+    seekMeasure(cm);                 // first hop back to the current bar's start...
+    if(stepIdx<startIdx) return;     // ...if that already moved us, done
+  }
+  const cand=Object.keys(measureFirstStep).map(Number)
+    .filter(m => dir<0 ? m<cm : m>cm)
+    .sort((a,b)=> dir<0 ? b-a : a-b);
+  for(const m of cand){ seekMeasure(m); if(dir<0 ? stepIdx<startIdx : stepIdx>startIdx) return; }
 }
 
 function handlePlay(midi){
@@ -535,8 +552,8 @@ function setHand(h){ hand=h;
   if(loaded){ clearDone(); enterStep(); persistSong(); }
 }
 $("handSeg").addEventListener("click",e=>{ const b=e.target.closest("button"); if(b) setHand(b.dataset.hand); });
-$("prevM").addEventListener("click",()=>{ const cur=steps[stepIdx]; if(cur) seekMeasure(cur.m-1); });
-$("nextM").addEventListener("click",()=>{ const cur=steps[stepIdx]; if(cur) seekMeasure(cur.m+1); });
+$("prevM").addEventListener("click",()=>gotoAdjacentMeasure(-1));
+$("nextM").addEventListener("click",()=>gotoAdjacentMeasure(1));
 // "start" just marks the bar and pauses looping so you can scrub freely to the end bar
 $("setA").addEventListener("click",()=>{ const cur=steps[stepIdx]; if(cur){ loopA=cur.m; loopOn=false; updateMeasureUI(); } });
 // "end" marks the bar, activates the loop, and drops you at the loop's first bar
