@@ -5,6 +5,19 @@ VexFlow, grades you on reaction time, and schedules notes with latency-weighted
 spaced repetition. Progress persists in SQLite and syncs across every device
 that hits the same instance.
 
+Two trainers share the engine, server, sync and MIDI bridge:
+
+- **Reading** (`/`) — single notes, symbol -> key.
+- **Chords/scales** (`/chords.html`) — a theory label ("G major scale",
+  "C dominant 7th") -> play the right keys. Triads, scales and 7th chords across
+  all 12 roots, graded per note, with a notation aid in guide mode. Choose what
+  to drill in the "what to drill" panel.
+
+Each trainer keeps separate progress and session history
+(`/api/progress?app=reflex` vs `?app=chords`); a `state:<app>` key and an `app`
+column on `sessions` keep them apart. Existing pre-namespacing progress is
+preserved via a fallback read.
+
 ## Features
 
 - Grand-staff note drills across C3-C6.
@@ -18,18 +31,12 @@ that hits the same instance.
 ## Run it
 
 ```bash
-docker compose up --build
-```
-
-Open **http://localhost:8000**. That's it. The SQLite DB lives in `./data`
-(mounted volume, git-ignored), so your progress survives rebuilds.
-
-No Docker? Same thing, bare:
-
-```bash
 pip install -r requirements.txt
 REFLEX_DB=./data/reflex.db uvicorn app:app --host 0.0.0.0 --port 8000
 ```
+
+Open **http://localhost:8000**. That's it. The SQLite DB lives in `./data`
+(git-ignored), so your progress survives restarts.
 
 ## Two devices, one brain
 
@@ -38,7 +45,7 @@ Chrome/Edge only; Safari/iOS has no Web MIDI). To share progress between them,
 run this on one always-on machine and point both at it:
 
 - Same Wi-Fi: open `http://<that-machine-ip>:8000` on the iPad.
-- Anywhere: deploy the container to any host (Fly.io, Render, a VPS) and use that URL.
+- Anywhere: deploy to any host (Fly.io, Render, a VPS) and use that URL.
 
 The frontend auto-detects: served over http → syncs to the server; opened as a
 plain file or on a static host with no `/api` → falls back to local storage.
@@ -49,8 +56,7 @@ Same `index.html`, no config.
 You don't need MIDI on the iPad at all. Capture MIDI where it works, usually
 the Mac in Chrome, and stream the notes to the iPad over your LAN:
 
-1. Plug the P-145 into the **Mac**. Run the server **natively on the Mac** (not
-   Docker — Docker on macOS can't see USB MIDI):
+1. Plug the P-145 into the **Mac**. Run the server **natively on the Mac**:
    ```bash
    pip install -r requirements.txt
    REFLEX_DB=./data/reflex.db uvicorn app:app --host 0.0.0.0 --port 8000
