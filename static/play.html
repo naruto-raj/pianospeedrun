@@ -326,8 +326,11 @@ function loadXMLString(xml,name){
     catch(e){ $("coach").innerHTML='<span style="color:var(--red)">Could not parse that MusicXML.</span>'; } });
 }
 function loadZip(buf,name){
-  whenReady(()=>{ try{ const u8=new Uint8Array(buf); tk.loadZipDataBuffer(u8,u8.length); lastZipBuf=buf; lastIsZip=true; lastXML=null; loadParsed(name); }
-    catch(e){ $("coach").innerHTML='<span style="color:var(--red)">Could not read that .mxl archive.</span>'; } });
+  whenReady(()=>{ try{
+    // loadZipDataBuffer wants a raw ArrayBuffer (not a typed-array view) and returns false on failure
+    if(!tk.loadZipDataBuffer(buf, buf.byteLength)) throw new Error("zip not loaded");
+    lastZipBuf=buf; lastIsZip=true; lastXML=null; loadParsed(name);
+  } catch(e){ $("coach").innerHTML='<span style="color:var(--red)">Could not read that .mxl archive.</span>'; } });
 }
 function handleFile(f){
   if(!f) return;
