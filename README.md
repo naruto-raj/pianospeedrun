@@ -49,6 +49,16 @@ from MuseScore, Finale, Sibelius, or any notation app. The score is engraved
 with [Verovio](https://www.verovio.org) (vendored, runs offline; your file never
 leaves the browser).
 
+**Load it two ways:**
+
+- **From a file** — tap *Load file…* and pick a `.musicxml` / `.xml` / `.mxl`,
+  or drag one onto the score (the file is read in your browser, never uploaded).
+- **From the shared library** — drop scores into the `songs/` folder on the
+  machine running the server (the Mac), and a *▾ from server* dropdown lets any
+  device on the LAN load them. The files live once on the Mac — no copying a
+  `.mxl` onto your iPad, which Safari won't even let you pick from Files. Change
+  the folder with `$REFLEX_SONGS`; it's git-ignored.
+
 Then play it at your own pace:
 
 - **Wait mode** — the next chord is highlighted and the trainer waits until you

@@ -42,12 +42,14 @@ Open `http://localhost:8000` (reading), `/chords.html` (chords), and
 Key files:
 - `app.py` — endpoints + WS hub + SQLite. API: `GET/PUT /api/progress`,
   `POST/GET /api/session`, `GET /api/sessions`, `GET /api/stats` (all take
-  `?app=`), `WS /ws`, `POST/GET /api/bridge`.
+  `?app=`), `WS /ws`, `POST/GET /api/bridge`, `GET /api/songs` +
+  `GET /api/song?file=` (shared MusicXML library from `$REFLEX_SONGS`, default
+  `./songs`; `get_song` strips to basename so there's no path traversal).
 - `static/index.html` — reading trainer (single notes, C3-C6 grand staff).
 - `static/chords.html` — chord/scale trainer (triads, scales, 7ths, 12 roots).
-- `static/play.html` — song practice. Loads a user-supplied MusicXML/`.mxl`,
-  renders it with Verovio, and runs a wait-mode engine (see below). No backend
-  or library — fully client-side; the file never leaves the browser.
+- `static/play.html` — song practice. Loads a MusicXML/`.mxl` either from a
+  local file picker (read in-browser, never uploaded) or from the shared server
+  library (see below); renders it with Verovio and runs a wait-mode engine.
 - `static/bridge.html` — Mac-side MIDI capture page; posts notes to the bridge.
 - `static/vendor/vexflow.js` — vendored engraving engine (reading/chords).
 - `static/vendor/verovio/` — vendored Verovio toolkit (song practice).
@@ -72,8 +74,11 @@ targets with `[data-id="..."]`.
 - Frontend auto-detects transport: served over http -> syncs to server + bridge;
   opened as a file or static host with no `/api` -> falls back to `localStorage`.
   Keep that fallback intact in any frontend change. `play.html` reuses the same
-  input layer (Web MIDI + bridge + touch piano) but keeps its own progress
-  (loaded song + settings) in `localStorage` only — it has no server endpoints.
+  input layer (Web MIDI + bridge + touch piano) and keeps its progress (current
+  song + settings) in `localStorage`. Its only server use is the read-only song
+  library (`/api/songs`, `/api/song`); with no `/api` the library hides and the
+  local file picker still works. When a library song is loaded it stores just
+  the filename (re-fetched on reload) instead of the file bytes.
 - SRS uses stdlib `sqlite3` only; don't add an ORM. Keep endpoints thin.
 - Grading: per-note latency thresholds (INSTINCT < 700ms, GOOD < 1300ms). Chords
   and scales grade on latency / note-count so they're comparable.

@@ -46,6 +46,8 @@
   button.sm{padding:8px 11px; font-size:13px}
   .title{font-family:var(--mono); font-size:13px; color:var(--ink); flex:1; min-width:120px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
   .title.empty{color:var(--muted)}
+  .sel{font-family:var(--sys); font-weight:600; font-size:14px; background:var(--violet); color:#0C0916;
+    border:1px solid var(--violet); border-radius:10px; padding:10px 14px; cursor:pointer; max-width:280px}
 
   .seg{display:inline-flex; border:1px solid var(--line); border-radius:10px; overflow:hidden}
   .seg button{border:none; border-radius:0; background:transparent; padding:9px 13px; font-family:var(--mono); font-size:13px; color:var(--muted)}
@@ -107,9 +109,11 @@
   </header>
 
   <div class="bar">
-    <input type="file" id="file" accept=".xml,.musicxml,.mxl,application/xml,text/xml" class="hidden">
-    <button class="primary" id="loadBtn">Load MusicXML</button>
-    <span class="title empty" id="songTitle">no song loaded — drop a .musicxml / .mxl file</span>
+    <!-- no accept filter: iOS Safari greys out .mxl/.musicxml when it's set; we validate by extension instead -->
+    <input type="file" id="file" class="hidden">
+    <select id="library" class="sel hidden" title="Load a score stored on the server (your Mac) — shared by every device"></select>
+    <button class="primary" id="loadBtn">Load file…</button>
+    <span class="title empty" id="songTitle">no song loaded — pick from the server, or load a file</span>
   </div>
 
   <div class="bar hidden" id="ctrls">
@@ -242,7 +246,7 @@ function showTargetKeys(midis){ clearKeyClass("target"); for(const m of midis){ 
 /* ===================== Verovio: render + model ========================= */
 let tk=null, vrvReady=false, loaded=false;
 let scale=parseInt(localStorage.getItem("play_scale")||"42",10);
-let lastXML=null, lastIsZip=false, lastZipBuf=null;
+let lastXML=null, lastIsZip=false, lastZipBuf=null, lastLib=null;
 
 function whenReady(cb){
   if(vrvReady){ cb(); return; }
@@ -382,12 +386,45 @@ function loadZip(buf,name){
 }
 function handleFile(f){
   if(!f) return;
+  lastLib=null;                         // a one-off local file, not a library item
   const name=f.name.replace(/\.(musicxml|xml|mxl)$/i,"");
   if(/\.mxl$/i.test(f.name)){ const r=new FileReader(); r.onload=()=>loadZip(r.result,name); r.readAsArrayBuffer(f); }
   else{ const r=new FileReader(); r.onload=()=>loadXMLString(r.result,name); r.readAsText(f); }
 }
 $("loadBtn").addEventListener("click",()=>$("file").click());
 $("file").addEventListener("change",e=>handleFile(e.target.files[0]));
+
+/* ---- server-side song library (shared across every device on the LAN) ---- */
+async function loadLibrary(){
+  if(!API) return;                      // only when served over http
+  try{
+    const r=await fetch(API+"/songs",{cache:"no-store"}); if(!r.ok) return;
+    const j=await r.json(); const sel=$("library");
+    if(!j.songs || !j.songs.length){ sel.classList.add("hidden"); return; }
+    sel.innerHTML="";
+    const def=document.createElement("option");
+    def.value=""; def.textContent="▾ from server ("+j.songs.length+")"; sel.appendChild(def);
+    for(const f of j.songs){
+      const o=document.createElement("option");
+      o.value=f; o.textContent=f.replace(/\.(musicxml|xml|mxl)$/i,""); sel.appendChild(o);
+    }
+    if(lastLib) sel.value=lastLib;
+    sel.classList.remove("hidden");
+  }catch(e){}
+}
+function loadFromLibrary(file){
+  if(!API||!file) return;
+  const url=API+"/song?file="+encodeURIComponent(file);
+  const name=file.replace(/\.(musicxml|xml|mxl)$/i,"");
+  if(/\.mxl$/i.test(file)){
+    fetch(url).then(r=>{ if(!r.ok) throw 0; return r.arrayBuffer(); }).then(buf=>{ lastLib=file; loadZip(buf,name); })
+      .catch(()=>{ $("coach").innerHTML='<span style="color:var(--red)">Could not load that score from the server.</span>'; });
+  }else{
+    fetch(url).then(r=>{ if(!r.ok) throw 0; return r.text(); }).then(txt=>{ lastLib=file; loadXMLString(txt,name); })
+      .catch(()=>{ $("coach").innerHTML='<span style="color:var(--red)">Could not load that score from the server.</span>'; });
+  }
+}
+$("library").addEventListener("change",e=>{ if(e.target.value) loadFromLibrary(e.target.value); });
 // drag & drop onto the score area
 const sw=$("scoreWrap");
 ["dragenter","dragover"].forEach(ev=>sw.addEventListener(ev,e=>{ e.preventDefault(); $("drop").classList.add("over"); }));
@@ -397,16 +434,19 @@ sw.addEventListener("drop",e=>{ const f=e.dataTransfer.files[0]; if(f) handleFil
 /* keep last song across reloads (local only; XML text or zip as base64) */
 function persistSong(){
   try{
-    const meta={name:$("songTitle").textContent, scale, hand};
+    const meta={name:$("songTitle").textContent, scale, hand, lib:lastLib||null};
     localStorage.setItem("play_meta",JSON.stringify(meta));
-    if(!lastIsZip && lastXML && lastXML.length<4_000_000) localStorage.setItem("play_xml",lastXML);
-    else localStorage.removeItem("play_xml");   // skip giant / zip payloads
+    if(lastLib) localStorage.removeItem("play_xml");                              // server-backed: just remember the name
+    else if(!lastIsZip && lastXML && lastXML.length<4_000_000) localStorage.setItem("play_xml",lastXML);
+    else localStorage.removeItem("play_xml");                                     // skip giant / zip payloads
   }catch(e){}
 }
 function restoreSong(){
   let meta={}; try{ meta=JSON.parse(localStorage.getItem("play_meta")||"{}"); }catch(e){}
+  if(meta.hand) hand=meta.hand;
+  if(meta.lib && API){ lastLib=meta.lib; loadFromLibrary(meta.lib); return; }     // re-fetch from server
   const xml=localStorage.getItem("play_xml");
-  if(xml){ hand=meta.hand||hand; loadXMLString(xml,meta.name); }
+  if(xml){ loadXMLString(xml,meta.name); }
 }
 
 /* ===================== practice engine ================================= */
@@ -572,7 +612,7 @@ $("keysToggle").addEventListener("click",()=>setKeys(!keysVisible));
 
 /* ===================== init ============================================ */
 buildPiano(); setKeys(keysVisible); updateInputStatus();
-connectBridge(); pollBridge();
+connectBridge(); pollBridge(); loadLibrary();
 whenReady(()=>{ restoreSong(); });
 let rt; window.addEventListener("resize",()=>{ clearTimeout(rt); rt=setTimeout(()=>{ if(loaded){ renderScore(); enterStep(); } },150); });
 </script>
