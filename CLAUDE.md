@@ -10,8 +10,8 @@ Goal is instinctive recognition: symbol/label -> fingers, fast.
 
 Plus a **song-practice** mode (Flowkey-style) that is *not* a speed drill: load
 your own sheet music and play it, one chord at a time. It waits for the correct
-notes before advancing, loops a measure range, and isolates left/right/both
-hands.
+notes before advancing, loops a measure range, isolates left/right/both hands,
+and can play a passage back (synth audio + lit keys) so you learn it by ear.
 
 ## What
 - **Backend**: one FastAPI app (`app.py`) that serves the static frontend and a
@@ -66,7 +66,11 @@ current step's notes (filtered by active hand), accumulate played notes, and
 advance once every required pitch has been pressed. Loop bounds are **measure
 indices**, not step indices (a measure can repeat). Verovio is configured with
 `svgHtml5:true`, so SVG note ids land on `data-id` (not `id`) — select highlight
-targets with `[data-id="..."]`.
+targets with `[data-id="..."]`. **Listen mode** drives the same step list on a
+timer using each step's `tstamp` (deltas = note durations) and synthesises a
+piano-ish tone with the Web Audio API (additive sines + decay envelope, no
+sample files — keeps it offline). It reuses the practice highlight/scroll code
+and wraps at the loop bounds.
 
 ## Conventions / constraints
 - No frontend build/bundler. Keep pages dependency-free except vendored VexFlow

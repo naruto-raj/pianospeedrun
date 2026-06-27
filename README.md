@@ -63,17 +63,20 @@ Then play it at your own pace:
 
 - **Wait mode** — the next chord is highlighted and the trainer waits until you
   play exactly those notes before advancing. Wrong notes don't move it forward.
-- **Loop a passage** — step to a bar, hit **set A**, step to another, hit
-  **set B**, then **loop** to drill just those measures over and over.
+- **Loop a passage** — step to a bar with **◀ m / m ▶**, hit **⟮ start**, step to
+  the last bar, hit **end ⟯**. The looped bars are shaded right on the score and
+  repeat until you nail them.
+- **Listen** — hit **▶ listen** to hear the loop (or whole song) play itself
+  while the keys and notes light up, so you learn the sound and the keystrokes.
+  Slow it down with the **½× / ¾× / 1×** speed button.
 - **One hand or both** — **L / both / R** isolate the left or right hand; the
   idle hand's notes are skipped so you can woodshed each part.
 - **MIDI or touch** — same input layer as the drills: a USB keyboard in desktop
   Chrome/Edge, the on-screen piano, or notes relayed from a Mac via the bridge.
 
-Song practice is fully client-side — no server library, no accounts. It
-remembers your last score and settings locally. Note: it needs structured note
-data, so PDF/image scans (most of IMSLP) won't work; look for MusicXML sources
-like [OpenScore](https://musescore.org/en/openscore) or the
+Progress (current score + settings) is remembered locally per device. Note: it
+needs structured note data, so PDF/image scans (most of IMSLP) won't work; look
+for MusicXML sources like [OpenScore](https://musescore.org/en/openscore) or the
 [Mutopia Project](https://www.mutopiaproject.org).
 
 ## Two devices, one brain

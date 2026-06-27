@@ -136,6 +136,8 @@
       <button class="sm" id="loopToggle" title="Pause / resume looping (keeps the range)">loop: off</button>
       <button class="sm" id="loopClear">clear</button>
     </div>
+    <button class="sm" id="playBtn" title="Hear the loop (or the song) and watch the keys light up">▶ listen</button>
+    <button class="sm" id="speed" title="Playback speed">1×</button>
     <button class="sm" id="restart">⟲ restart</button>
     <div class="grp">size
       <button class="sm" id="zoomOut">A−</button>
@@ -575,6 +577,7 @@ function gotoAdjacentMeasure(dir){
 }
 
 function handlePlay(midi){
+  if(playing) return;               // ignore input while the score is playing itself
   flashKey(midi);
   if(!loaded || !steps[stepIdx]) return;
   const req=requiredMidis(steps[stepIdx]);
@@ -586,25 +589,85 @@ function handlePlay(midi){
   advance();
 }
 
+/* ===================== listen / playback ============================== */
+/* Synthesise a piano-ish tone with Web Audio (offline, no samples). */
+let _actx=null;
+function audioCtx(){ const A=window.AudioContext||window.webkitAudioContext; if(!A) return null;
+  if(!_actx) _actx=new A(); return _actx; }
+function playTone(midi){
+  let ac; try{ ac=audioCtx(); }catch(e){ return; } if(!ac) return;
+  const now=ac.currentTime, f=440*Math.pow(2,(midi-69)/12);
+  const out=ac.createGain(); out.connect(ac.destination);
+  out.gain.setValueAtTime(0.0001, now);
+  out.gain.exponentialRampToValueAtTime(0.25, now+0.006);   // fast attack
+  out.gain.exponentialRampToValueAtTime(0.0001, now+1.7);   // decay like a struck string
+  [[1,1],[2,0.5],[3,0.22]].forEach(([mult,amp])=>{          // a few harmonics for body
+    const o=ac.createOscillator(); o.type="sine"; o.frequency.value=f*mult;
+    const g=ac.createGain(); g.gain.value=amp;
+    o.connect(g); g.connect(out); o.start(now); o.stop(now+1.75);
+  });
+}
+function strikeKey(m){ const k=keyEl(m); if(!k) return; k.classList.add("hit"); setTimeout(()=>k.classList.remove("hit"),180); }
+
+let playing=false, playTimer=null, playSpeed=parseFloat(localStorage.getItem("play_speed")||"1");
+function stopPlay(){
+  if(!playing && !playTimer) return;
+  playing=false; clearTimeout(playTimer); playTimer=null;
+  $("playBtn").textContent="▶ listen"; $("playBtn").classList.remove("on");
+  if(loaded){ clearDone(); enterStep(); }      // hand control back to practice at the current spot
+}
+function startPlay(){
+  if(!loaded || !steps.length){ return; }
+  if(playing){ stopPlay(); return; }
+  try{ const ac=audioCtx(); if(ac && ac.resume) ac.resume(); }catch(e){}   // unlock audio on the user gesture (iOS)
+  const r=loopRange();
+  const lo = r ? loopStartStep() : 0;
+  let hi = steps.length-1;
+  if(r){ hi=lo; for(let i=lo;i<steps.length;i++){ if(steps[i].m>=r[0] && steps[i].m<=r[1]) hi=i; else if(steps[i].m>r[1]) break; } }
+  const looping = !!r;
+  if(stepIdx<lo || stepIdx>hi) stepIdx=lo;
+  playing=true; $("playBtn").textContent="⏸ stop"; $("playBtn").classList.add("on");
+  tickPlay(lo,hi,looping);
+}
+function tickPlay(lo,hi,looping){
+  if(!playing) return;
+  const step=steps[stepIdx]; if(!step){ stopPlay(); return; }
+  highlightStep(); coachForStep(); updateMeasureUI();      // cursor + lit keys + scroll (reuses practice visuals)
+  for(const m of requiredMidis(step)){ playTone(m); strikeKey(m); }   // hear + flash the active-hand notes
+  let dur;
+  if(stepIdx>=hi){ dur = 650; }                            // tail on the last step
+  else { dur = Math.max(110, steps[stepIdx+1].tstamp - step.tstamp); }
+  playTimer=setTimeout(()=>{
+    if(!playing) return;
+    if(stepIdx>=hi){ if(looping){ stepIdx=lo; clearDone(); tickPlay(lo,hi,looping); } else { stopPlay(); } return; }
+    stepIdx++; tickPlay(lo,hi,looping);
+  }, dur/playSpeed);
+}
+
 /* ===================== controls ======================================== */
-function setHand(h){ hand=h;
+function setHand(h){ stopPlay(); hand=h;
   $("handSeg").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.hand===h));
   if(loaded){ clearDone(); enterStep(); persistSong(); }
 }
 $("handSeg").addEventListener("click",e=>{ const b=e.target.closest("button"); if(b) setHand(b.dataset.hand); });
-$("prevM").addEventListener("click",()=>gotoAdjacentMeasure(-1));
-$("nextM").addEventListener("click",()=>gotoAdjacentMeasure(1));
+$("prevM").addEventListener("click",()=>{ stopPlay(); gotoAdjacentMeasure(-1); });
+$("nextM").addEventListener("click",()=>{ stopPlay(); gotoAdjacentMeasure(1); });
 // "start" just marks the bar and pauses looping so you can scrub freely to the end bar
-$("setA").addEventListener("click",()=>{ const cur=steps[stepIdx]; if(cur){ loopA=cur.m; loopOn=false; updateMeasureUI(); } });
+$("setA").addEventListener("click",()=>{ stopPlay(); const cur=steps[stepIdx]; if(cur){ loopA=cur.m; loopOn=false; updateMeasureUI(); } });
 // "end" marks the bar, activates the loop, and drops you at the loop's first bar
-$("setB").addEventListener("click",()=>{ const cur=steps[stepIdx]; if(cur){ loopB=cur.m; if(loopA==null)loopA=cur.m; loopOn=true; seekMeasure(Math.min(loopA,loopB)); updateMeasureUI(); } });
-$("loopToggle").addEventListener("click",()=>{ if(loopA==null&&loopB==null) return; loopOn=!loopOn; updateMeasureUI(); });
-$("loopClear").addEventListener("click",()=>clearLoop());
+$("setB").addEventListener("click",()=>{ stopPlay(); const cur=steps[stepIdx]; if(cur){ loopB=cur.m; if(loopA==null)loopA=cur.m; loopOn=true; seekMeasure(Math.min(loopA,loopB)); updateMeasureUI(); } });
+$("loopToggle").addEventListener("click",()=>{ stopPlay(); if(loopA==null&&loopB==null) return; loopOn=!loopOn; updateMeasureUI(); });
+$("loopClear").addEventListener("click",()=>{ stopPlay(); clearLoop(); });
 function clearLoop(){ loopA=loopB=null; loopOn=false; updateMeasureUI(); }
-$("restart").addEventListener("click",()=>{ const r=loopRange(); seekMeasure(r?r[0]:0); });
+$("restart").addEventListener("click",()=>{ stopPlay(); const r=loopRange(); seekMeasure(r?r[0]:0); });
+$("playBtn").addEventListener("click",startPlay);
+const SPEEDS=[1,0.75,0.5];
+$("speed").textContent=(playSpeed+"×");
+$("speed").addEventListener("click",()=>{ const i=(SPEEDS.indexOf(playSpeed)+1)%SPEEDS.length; playSpeed=SPEEDS[i];
+  localStorage.setItem("play_speed",playSpeed); $("speed").textContent=playSpeed+"×"; });
 $("zoomIn").addEventListener("click",()=>setScale(scale+6));
 $("zoomOut").addEventListener("click",()=>setScale(scale-6));
-function setScale(s){ scale=Math.max(24,Math.min(72,s)); localStorage.setItem("play_scale",scale); if(loaded){ renderScore(); enterStep(); } }
+function setScale(s){ stopPlay(); scale=Math.max(24,Math.min(72,s)); localStorage.setItem("play_scale",scale); if(loaded){ renderScore(); enterStep(); } }
 let keysVisible=localStorage.getItem("play_keys")!=="0";
 function setKeys(on){ keysVisible=on; localStorage.setItem("play_keys",on?"1":"0");
   $("pianoWrap").classList.toggle("hidden",!on); $("keysToggle").textContent=on?"hide keys":"show keys"; }
