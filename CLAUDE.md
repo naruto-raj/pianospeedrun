@@ -8,7 +8,7 @@ schedule weak items with latency-weighted spaced repetition:
   play the right keys.
 Goal is instinctive recognition: symbol/label -> fingers, fast.
 
-Plus a **song-practice** mode (Flowkey-style) that is *not* a speed drill: load
+Plus a **song-practice** mode that is *not* a speed drill: load
 your own sheet music and play it, one chord at a time. It waits for the correct
 notes before advancing, loops a measure range, isolates left/right/both hands,
 and can play a passage back (synth audio + lit keys) so you learn it by ear.

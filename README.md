@@ -13,8 +13,8 @@ Three trainers share the server, sync and MIDI bridge:
   all 12 roots, graded per note, with a notation aid in guide mode. Choose what
   to drill in the "what to drill" panel.
 - **Song practice** (`/play.html`) — load your own sheet music and play it, one
-  chord at a time (Flowkey-style). It waits for the right notes before advancing,
-  loops a measure range, and isolates left / right / both hands. See below.
+  chord at a time. It waits for the right notes before advancing, loops a measure
+  range, and isolates left / right / both hands. See below.
 
 Each trainer keeps separate progress and session history
 (`/api/progress?app=reflex` vs `?app=chords`); a `state:<app>` key and an `app`
