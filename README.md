@@ -5,13 +5,16 @@ VexFlow, grades you on reaction time, and schedules notes with latency-weighted
 spaced repetition. Progress persists in SQLite and syncs across every device
 that hits the same instance.
 
-Two trainers share the engine, server, sync and MIDI bridge:
+Three trainers share the server, sync and MIDI bridge:
 
 - **Reading** (`/`) — single notes, symbol -> key.
 - **Chords/scales** (`/chords.html`) — a theory label ("G major scale",
   "C dominant 7th") -> play the right keys. Triads, scales and 7th chords across
   all 12 roots, graded per note, with a notation aid in guide mode. Choose what
   to drill in the "what to drill" panel.
+- **Song practice** (`/play.html`) — load your own sheet music and play it, one
+  chord at a time. It waits for the right notes before advancing, loops a measure
+  range, and isolates left / right / both hands. See below.
 
 Each trainer keeps separate progress and session history
 (`/api/progress?app=reflex` vs `?app=chords`); a `state:<app>` key and an `app`
@@ -37,6 +40,44 @@ REFLEX_DB=./data/reflex.db uvicorn app:app --host 0.0.0.0 --port 8000
 
 Open **http://localhost:8000**. That's it. The SQLite DB lives in `./data`
 (git-ignored), so your progress survives restarts.
+
+## Song practice (`/play.html`)
+
+Practise an actual piece, not just flashcards. Open `/play.html` and load a
+**MusicXML** (`.musicxml` / `.xml`) or compressed **`.mxl`** file — export one
+from MuseScore, Finale, Sibelius, or any notation app. The score is engraved
+with [Verovio](https://www.verovio.org) (vendored, runs offline; your file never
+leaves the browser).
+
+**Load it two ways:**
+
+- **From a file** — tap *Load file…* and pick a `.musicxml` / `.xml` / `.mxl`,
+  or drag one onto the score (the file is read in your browser, never uploaded).
+- **From the shared library** — drop scores into the `songs/` folder on the
+  machine running the server (the Mac), and a *▾ from server* dropdown lets any
+  device on the LAN load them. The files live once on the Mac — no copying a
+  `.mxl` onto your iPad, which Safari won't even let you pick from Files. Change
+  the folder with `$REFLEX_SONGS`; it's git-ignored.
+
+Then play it at your own pace:
+
+- **Wait mode** — the next chord is highlighted and the trainer waits until you
+  play exactly those notes before advancing. Wrong notes don't move it forward.
+- **Loop a passage** — step to a bar with **◀ m / m ▶**, hit **⟮ start**, step to
+  the last bar, hit **end ⟯**. The looped bars are shaded right on the score and
+  repeat until you nail them.
+- **Listen** — hit **▶ listen** to hear the loop (or whole song) play itself
+  while the keys and notes light up, so you learn the sound and the keystrokes.
+  Slow it down with the **½× / ¾× / 1×** speed button.
+- **One hand or both** — **L / both / R** isolate the left or right hand; the
+  idle hand's notes are skipped so you can woodshed each part.
+- **MIDI or touch** — same input layer as the drills: a USB keyboard in desktop
+  Chrome/Edge, the on-screen piano, or notes relayed from a Mac via the bridge.
+
+Progress (current score + settings) is remembered locally per device. Note: it
+needs structured note data, so PDF/image scans (most of IMSLP) won't work; look
+for MusicXML sources like [OpenScore](https://musescore.org/en/openscore) or the
+[Mutopia Project](https://www.mutopiaproject.org).
 
 ## Two devices, one brain
 

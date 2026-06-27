@@ -11,11 +11,19 @@ Endpoints
   /                           -> the trainer (static/index.html)
 """
 import os, json, sqlite3, datetime
-from fastapi import FastAPI, Request, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, Request, WebSocket, WebSocketDisconnect, HTTPException
 from fastapi.staticfiles import StaticFiles
+from fastapi.responses import FileResponse
 
 DB = os.environ.get("REFLEX_DB", "/data/reflex.db")
 os.makedirs(os.path.dirname(DB) or ".", exist_ok=True)
+
+# Shared song library: drop .musicxml/.xml/.mxl files here on the machine running
+# the server (e.g. the Mac) and every device on the LAN can load them in play.html
+# without copying files around. Override location with $REFLEX_SONGS.
+SONGS = os.environ.get("REFLEX_SONGS", "songs")
+os.makedirs(SONGS, exist_ok=True)
+SONG_EXT = (".musicxml", ".xml", ".mxl")
 
 
 def db():
@@ -126,6 +134,30 @@ def get_stats(app: str | None = None):
     ).fetchone()
     c.close()
     return dict(r)
+
+
+# ---- song library: shared MusicXML files served to any device on the LAN ---
+@app.get("/api/songs")
+def list_songs():
+    try:
+        files = sorted(
+            f for f in os.listdir(SONGS)
+            if not f.startswith(".") and f.lower().endswith(SONG_EXT)
+        )
+    except FileNotFoundError:
+        files = []
+    return {"dir": os.path.abspath(SONGS), "songs": files}
+
+
+@app.get("/api/song")
+def get_song(file: str):
+    name = os.path.basename(file)  # strip any path components -> no traversal
+    if not name.lower().endswith(SONG_EXT):
+        raise HTTPException(status_code=404)
+    path = os.path.join(SONGS, name)
+    if not os.path.isfile(path):
+        raise HTTPException(status_code=404)
+    return FileResponse(path)
 
 
 # ---- MIDI bridge: relay note events between machines -----------------------

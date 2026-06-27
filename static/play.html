@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no, maximum-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="REFLEX · play">
+<meta name="theme-color" content="#0B0D12">
+<title>REFLEX · song practice</title>
+<style>
+  :root{
+    --bg:#0B0D12; --panel:#141821; --panel2:#1B2130; --line:#28303F;
+    --ink:#E8EDF5; --muted:#717D90;
+    --cyan:#35E0E8; --amber:#F4A93C; --green:#5BE08A; --red:#FF5D6A; --violet:#9D8CFF;
+    --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+    --sys:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  html,body{margin:0; height:100%}
+  body{
+    background:radial-gradient(1100px 620px at 50% -14%, #181E2A 0%, var(--bg) 56%);
+    color:var(--ink); font-family:var(--sys);
+    -webkit-user-select:none; user-select:none; touch-action:manipulation;
+    overscroll-behavior:none; -webkit-font-smoothing:antialiased;
+    padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
+    display:flex; flex-direction:column; align-items:center;
+  }
+  .wrap{width:100%; max-width:980px; display:flex; flex-direction:column; gap:11px}
+
+  header{display:flex; align-items:center; gap:10px}
+  .brand{font-weight:800; letter-spacing:.22em; font-size:15px; display:flex; align-items:center; gap:8px}
+  .brand .mk{color:var(--violet)}
+  .brand .sub{font-weight:600; letter-spacing:.12em; font-size:11px; color:var(--muted)}
+  .navlink{color:var(--muted); font-size:12px; font-family:var(--mono); text-decoration:none; border:1px solid var(--line); padding:6px 10px; border-radius:8px}
+  .navlink:active{background:var(--panel2)}
+  .status{display:flex; align-items:center; gap:7px; font-size:12px; color:var(--muted); font-family:var(--mono)}
+  .dot{width:9px; height:9px; border-radius:50%; background:var(--red); box-shadow:0 0 9px var(--red); transition:.3s}
+  .dot.on{background:var(--green); box-shadow:0 0 9px var(--green)}
+
+  .bar{display:flex; gap:9px; flex-wrap:wrap; align-items:center}
+  button{font-family:var(--sys); font-weight:600; font-size:14px; background:var(--panel2); color:var(--ink); border:1px solid var(--line); border-radius:10px; padding:10px 14px; cursor:pointer; transition:.13s}
+  button:active{transform:scale(.97)}
+  button:disabled{opacity:.4; cursor:default}
+  button.primary{background:var(--violet); color:#0C0916; border-color:var(--violet); font-weight:800}
+  button.sm{padding:8px 11px; font-size:13px}
+  .title{font-family:var(--mono); font-size:13px; color:var(--ink); flex:1; min-width:120px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .title.empty{color:var(--muted)}
+  .sel{font-family:var(--sys); font-weight:600; font-size:14px; background:var(--violet); color:#0C0916;
+    border:1px solid var(--violet); border-radius:10px; padding:10px 14px; cursor:pointer; max-width:280px}
+
+  .seg{display:inline-flex; border:1px solid var(--line); border-radius:10px; overflow:hidden}
+  .seg button{border:none; border-radius:0; background:transparent; padding:9px 13px; font-family:var(--mono); font-size:13px; color:var(--muted)}
+  .seg button.on{background:var(--violet); color:#0C0916; font-weight:800}
+  .grp{display:inline-flex; align-items:center; gap:6px; font-family:var(--mono); font-size:12px; color:var(--muted)}
+  .grp b{color:var(--ink)}
+  .pill{font-family:var(--mono); font-size:12px; color:var(--muted); border:1px solid var(--line); border-radius:8px; padding:7px 9px}
+  .pill.on{color:var(--violet); border-color:rgba(157,140,255,.6); background:rgba(157,140,255,.1)}
+  button.sm.on{background:var(--violet); color:#0C0916; border-color:var(--violet); font-weight:800}
+  .hint{font-family:var(--mono); font-size:12px; line-height:1.55; color:var(--muted);
+    background:var(--panel); border:1px solid var(--line); border-left:3px solid var(--violet);
+    border-radius:8px; padding:8px 12px}
+  .hint b{color:var(--violet)} .hint .k{color:var(--ink)}
+  .hidden{display:none !important}
+
+  .scoreWrap{
+    background:#F7F8FB; border:1px solid var(--line); border-radius:16px;
+    height:clamp(280px,52vh,560px); overflow:auto; position:relative; padding:6px;
+  }
+  .scoreWrap.empty{display:flex; align-items:center; justify-content:center}
+  #score{width:100%}
+  #score svg{display:block; margin:0 auto}
+  /* recolor Verovio notes by state (CSS beats SVG presentation attributes) */
+  #score .note.done, #score .note.done *{ fill:#9AA6BC; }
+  #score .note.cur, #score .note.cur *{ fill:#7B5Cff; }
+  #score .note.cur2, #score .note.cur2 *{ fill:#C2B6FF; }
+  /* shaded band behind the looped bars */
+  #score .loopband{ fill:rgba(157,140,255,.15); stroke:rgba(157,140,255,.55); stroke-width:1.5; }
+  #score .loopband.edge{ fill:rgba(157,140,255,.28); }
+  .drop{color:#5B6478; font-size:15px; text-align:center; line-height:1.7; padding:24px}
+  .drop b{color:#1B2130}
+  .drop.over{color:var(--violet)}
+
+  .coach{text-align:center; color:var(--muted); font-size:14px; min-height:22px; font-family:var(--mono)}
+  .coach b{color:var(--violet)} .coach .nm{color:var(--ink)} .coach .ok{color:var(--green)}
+
+  .piano-wrap{display:flex; flex-direction:column; gap:6px}
+  .piano-hint{font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); text-align:center}
+  .piano-scroll{width:100%; overflow-x:auto}
+  #piano{display:block; touch-action:none; height:130px; min-width:640px; width:100%}
+  .wkey{fill:#EAEEF5; stroke:#39445A; stroke-width:1; transition:fill .08s}
+  .wkey.target{fill:var(--violet)} .wkey.hit{fill:var(--green)}
+  .bkey{fill:#171C26; stroke:#000; stroke-width:.8}
+  .bkey.target{fill:var(--violet)} .bkey.hit{fill:var(--green)}
+  .klabel{fill:#0C0E13; font-size:10px; font-family:var(--mono); text-anchor:middle; pointer-events:none}
+
+  .foot{color:var(--muted); font-size:12px; text-align:center; line-height:1.6}
+  .foot b{color:var(--amber)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important; transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand"><span class="mk">◈</span>REFLEX<span class="sub">/ play</span></div>
+    <a class="navlink" href="index.html" style="margin-left:auto">reading →</a>
+    <a class="navlink" href="chords.html">chords →</a>
+    <div class="status"><span class="dot" id="dot"></span><span id="statusText">starting…</span></div>
+  </header>
+
+  <div class="bar">
+    <!-- no accept filter: iOS Safari greys out .mxl/.musicxml when it's set; we validate by extension instead -->
+    <input type="file" id="file" class="hidden">
+    <select id="library" class="sel hidden" title="Load a score stored on the server (your Mac) — shared by every device"></select>
+    <button class="primary" id="loadBtn">Load file…</button>
+    <span class="title empty" id="songTitle">no song loaded — pick from the server, or load a file</span>
+  </div>
+
+  <div class="bar hidden" id="ctrls">
+    <div class="grp">hands
+      <div class="seg" id="handSeg">
+        <button data-hand="L">L</button>
+        <button data-hand="B" class="on">both</button>
+        <button data-hand="R">R</button>
+      </div>
+    </div>
+    <div class="grp">
+      <button class="sm" id="prevM">◀ m</button>
+      <span class="pill" id="measLabel">m.1</span>
+      <button class="sm" id="nextM">m ▶</button>
+    </div>
+    <div class="grp">loop
+      <button class="sm" id="setA" title="Mark the bar you're on as the loop START">⟮ start</button>
+      <span class="pill" id="loopLabel">none</span>
+      <button class="sm" id="setB" title="Mark the bar you're on as the loop END">end ⟯</button>
+      <button class="sm" id="loopToggle" title="Pause / resume looping (keeps the range)">loop: off</button>
+      <button class="sm" id="loopClear">clear</button>
+    </div>
+    <button class="sm" id="playBtn" title="Hear the loop (or the song) and watch the keys light up">▶ listen</button>
+    <button class="sm" id="speed" title="Playback speed">1×</button>
+    <button class="sm" id="restart">⟲ restart</button>
+    <div class="grp">size
+      <button class="sm" id="zoomOut">A−</button>
+      <button class="sm" id="zoomIn">A+</button>
+    </div>
+    <button class="sm" id="keysToggle">hide keys</button>
+  </div>
+
+  <div class="hint hidden" id="hint"></div>
+
+  <div class="scoreWrap empty" id="scoreWrap">
+    <div id="score"></div>
+    <div class="drop" id="drop"><b>Load a MusicXML score to practice.</b><br>
+      Export from MuseScore / Finale / Sibelius as <b>.musicxml</b> or <b>.mxl</b>.<br>
+      Pick a hand, loop a few bars, and play the highlighted notes — it waits for you.</div>
+  </div>
+
+  <div class="coach" id="coach">load a song to begin</div>
+
+  <div class="piano-wrap" id="pianoWrap">
+    <div class="piano-hint" id="pianoHint">tap to play · or connect a MIDI keyboard</div>
+    <div class="piano-scroll"><svg id="piano" viewBox="0 0 980 130" preserveAspectRatio="none" aria-label="piano"></svg></div>
+  </div>
+
+  <div class="foot" id="foot"></div>
+</div>
+
+<script src="vendor/verovio/verovio-toolkit-wasm.js"></script>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+
+/* ===================== input transport (ported from reading trainer) ===== */
+const API = location.protocol.indexOf("http")===0 ? location.origin+"/api" : null;
+const SHARP=["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
+const midiName=n=>SHARP[((n%12)+12)%12]+(Math.floor(n/12)-1);
+
+function setStatus(on,t){ $("dot").classList.toggle("on",on); $("statusText").textContent=t; }
+let localMidiCount=0, bridgeSocketOnline=false, bridgeOnline=false, bridgeMidiCount=0, bridgeSeenAt=0, bridgePollSeq=0;
+function updateInputStatus(){
+  if(localMidiCount>0){ setStatus(true,"MIDI · "+localMidiCount); $("pianoHint").textContent="MIDI connected · play to advance"; }
+  else if(bridgeOnline){ setStatus(bridgeMidiCount>0,"remote MIDI · "+bridgeMidiCount); $("pianoHint").textContent=bridgeMidiCount>0?"remote MIDI · play to advance":"bridge connected · waiting for MIDI"; }
+  else if(bridgeSocketOnline){ setStatus(false,"bridge ready"); $("pianoHint").textContent="bridge ready · open bridge.html on the MIDI computer"; }
+  else{ setStatus(false,"tap to play"); $("pianoHint").textContent="tap to play · or connect a MIDI keyboard"; }
+}
+function markBridge(meta){ bridgeOnline=true; bridgeSeenAt=Date.now(); if(typeof meta.midiInputs==="number") bridgeMidiCount=meta.midiInputs; updateInputStatus(); }
+function receiveBridgeEvent(m){
+  if(typeof m.seq==="number"){ if(m.seq<=bridgePollSeq) return; bridgePollSeq=m.seq; }
+  if(m.bridge) markBridge(m);
+  if(typeof m.note==="number"){ markBridge(m); handlePlay(m.note); }
+}
+setInterval(()=>{ if(bridgeOnline && Date.now()-bridgeSeenAt>6000){ bridgeOnline=false; bridgeMidiCount=0; updateInputStatus(); } },2000);
+function connectBridge(){
+  if(!API) return;
+  try{
+    const proto = location.protocol==="https:" ? "wss" : "ws";
+    const ws=new WebSocket(proto+"://"+location.host+"/ws");
+    ws.onopen=()=>{ bridgeSocketOnline=true; updateInputStatus(); };
+    ws.onmessage=ev=>{ try{ receiveBridgeEvent(JSON.parse(ev.data)); }catch(e){} };
+    ws.onclose=()=>{ bridgeSocketOnline=false; updateInputStatus(); setTimeout(connectBridge,1500); };
+    ws.onerror=()=>{ try{ws.close();}catch(e){} };
+  }catch(e){ setTimeout(connectBridge,3000); }
+}
+async function pollBridge(){
+  if(!API) return;
+  try{
+    const r=await fetch(API+"/bridge?since="+bridgePollSeq,{cache:"no-store"});
+    if(r.ok){ const j=await r.json();
+      for(const e of j.events||[]){ bridgePollSeq=Math.max(bridgePollSeq,e.seq||0); receiveBridgeEvent(e); }
+      if(typeof j.seq==="number") bridgePollSeq=Math.max(bridgePollSeq,j.seq);
+    }
+  }catch(e){}
+  setTimeout(pollBridge,350);
+}
+function onMIDI(e){ const [st,note,vel]=e.data; if((st&0xf0)===0x90&&vel>0) handlePlay(note); }
+function bindMIDI(a){ let c=0; for(const i of a.inputs.values()){ i.onmidimessage=onMIDI; c++; } localMidiCount=c; updateInputStatus(); }
+if(navigator.requestMIDIAccess){
+  navigator.requestMIDIAccess({sysex:false}).then(a=>{ bindMIDI(a); a.onstatechange=()=>bindMIDI(a); }).catch(()=>updateInputStatus());
+  $("foot").innerHTML='Desktop Chrome/Edge can read your keyboard over USB. On iPad, play by touch or via the Mac bridge.';
+}else{
+  $("foot").innerHTML='On iPad, Safari can\'t read MIDI — play by touch, or relay from a Mac via <b>bridge.html</b>.';
+}
+
+/* ===================== on-screen piano (guide + touch) ================== */
+const WHITE=new Set([0,2,4,5,7,9,11]);
+const PIANO_LO=36, PIANO_HI=96, PIANO_W=980;   // C2 .. C7
+function buildPiano(){
+  const svg=$("piano"), whites=[];
+  for(let m=PIANO_LO;m<=PIANO_HI;m++) if(WHITE.has(m%12)) whites.push(m);
+  const n=whites.length, WW=PIANO_W/n, H=130;
+  let w="",bk="";
+  whites.forEach((m,i)=>{ const x=i*WW;
+    w+=`<rect class="wkey key" data-midi="${m}" x="${x+0.5}" y="0" width="${WW-1}" height="${H}" rx="3"/>`;
+    if(m%12===0) w+=`<text class="klabel" x="${x+WW/2}" y="${H-7}">C${Math.floor(m/12)-1}</text>`;
+  });
+  whites.forEach((m,i)=>{ const up=m+1;
+    if(!WHITE.has(up%12) && up<=PIANO_HI){ const x=i*WW, bw=WW*0.62;
+      bk+=`<rect class="bkey key" data-midi="${up}" x="${x+WW-bw/2}" y="0" width="${bw}" height="${H*0.62}" rx="2"/>`; }
+  });
+  svg.innerHTML=w+bk;
+  svg.querySelectorAll(".key").forEach(el=>el.addEventListener("pointerdown",e=>{ e.preventDefault(); handlePlay(+el.dataset.midi); },{passive:false}));
+}
+const keyEl=m=>document.querySelector(`.key[data-midi="${m}"]`);
+function clearKeyClass(c){ document.querySelectorAll(".key."+c).forEach(e=>e.classList.remove(c)); }
+function flashKey(m){ const k=keyEl(m); if(!k) return; k.classList.add("hit"); setTimeout(()=>k.classList.remove("hit"),200); }
+function showTargetKeys(midis){ clearKeyClass("target"); for(const m of midis){ const k=keyEl(m); if(k) k.classList.add("target"); } }
+
+/* ===================== Verovio: render + model ========================= */
+let tk=null, vrvReady=false, loaded=false;
+let scale=parseInt(localStorage.getItem("play_scale")||"42",10);
+let lastXML=null, lastIsZip=false, lastZipBuf=null, lastLib=null;
+
+function whenReady(cb){
+  if(vrvReady){ cb(); return; }
+  const tryInit=()=>{ if(vrvReady) return true; try{ tk=new verovio.toolkit(); vrvReady=true; return true; }catch(e){ return false; } };
+  if(window.verovio && verovio.module) verovio.module.onRuntimeInitialized=()=>{ if(tryInit()) cb(); };
+  const iv=setInterval(()=>{ if(tryInit()){ clearInterval(iv); cb(); } },60);
+}
+
+function vrvOptions(){
+  const px=Math.max(360,$("scoreWrap").clientWidth-20);
+  return {
+    scale, pageWidth: Math.round(px*100/scale), adjustPageHeight:true,
+    breaks:"auto", header:"none", footer:"none",
+    pageMarginTop:30, pageMarginBottom:30, pageMarginLeft:20, pageMarginRight:20,
+    spacingStaff:6, spacingSystem:14, svgViewBox:true, svgHtml5:true
+  };
+}
+
+function pitchOf(id){ try{ const v=tk.getMIDIValuesForElement(id); const p=v&&v.pitch; return typeof p==="number"?p:null; }catch(e){ return null; } }
+
+let steps=[], measures=[], measureFirstStep={}, staffOf={}, measureIndexById={};
+function buildModel(){
+  staffOf={}; steps=[]; measures=[]; measureFirstStep={}; measureIndexById={};
+  const dom=new DOMParser().parseFromString(tk.getMEI({}),"application/xml");
+  const xid=el=>el.getAttribute("xml:id")||el.getAttribute("id");
+
+  const measureDocIndex=measureIndexById;
+  [...dom.getElementsByTagName("measure")].forEach((m,i)=>{
+    const id=xid(m); measures.push({id,n:m.getAttribute("n")||String(i+1)}); measureDocIndex[id]=i;
+  });
+
+  const skip=new Set(), tieEnd=new Set(), chordChildren={};
+  for(const nt of dom.getElementsByTagName("note")){
+    const id=xid(nt); if(!id) continue;
+    let p=nt.parentNode, st=null;
+    while(p && p.nodeType===1){ if(p.localName==="staff"){ st=p.getAttribute("n"); break; } p=p.parentNode; }
+    staffOf[id]=st?parseInt(st,10):1;
+    if(nt.getAttribute("grace")) skip.add(id);
+    const tie=nt.getAttribute("tie"); if(tie==="t"||tie==="m") tieEnd.add(id);
+  }
+  for(const ch of dom.getElementsByTagName("chord")){
+    const cid=xid(ch); if(!cid) continue;
+    chordChildren[cid]=[...ch.getElementsByTagName("note")].map(xid).filter(Boolean);
+  }
+  for(const t of dom.getElementsByTagName("tie")){ const e=t.getAttribute("endid"); if(e) tieEnd.add(e.replace(/^#/,"")); }
+
+  const tm=tk.renderToTimemap({includeMeasures:true});
+  let curMeas=0;
+  for(const ev of tm){
+    if(ev.measureOn!==undefined && ev.measureOn in measureDocIndex) curMeas=measureDocIndex[ev.measureOn];
+    const ons=ev.on||[]; if(!ons.length) continue;
+    const notes=[];
+    for(const raw of ons){
+      const ids = chordChildren[raw] || [raw];
+      for(const id of ids){
+        if(skip.has(id)||tieEnd.has(id)) continue;
+        const midi=pitchOf(id); if(midi==null) continue;
+        notes.push({id,midi,staff:staffOf[id]||1});
+      }
+    }
+    if(notes.length) steps.push({tstamp:ev.tstamp, m:curMeas, notes});
+  }
+  steps.forEach((s,i)=>{ if(measureFirstStep[s.m]===undefined) measureFirstStep[s.m]=i; });
+}
+
+function renderScore(){
+  if(!loaded) return;
+  tk.setOptions(vrvOptions());
+  tk.redoLayout ? tk.redoLayout() : null;
+  $("score").innerHTML=tk.renderToSVG(1);
+  drawLoopOverlay();
+}
+
+/* shade the looped bars directly on the engraving so the range is obvious */
+const SVGNS="http://www.w3.org/2000/svg";
+function bboxInRoot(el){
+  const bb=el.getBBox(), m=el.getCTM(); if(!m) return null;
+  let minX=1e9,minY=1e9,maxX=-1e9,maxY=-1e9;
+  for(const [x,y] of [[bb.x,bb.y],[bb.x+bb.width,bb.y],[bb.x,bb.y+bb.height],[bb.x+bb.width,bb.y+bb.height]]){
+    const X=m.a*x+m.c*y+m.e, Y=m.b*x+m.d*y+m.f;
+    minX=Math.min(minX,X); minY=Math.min(minY,Y); maxX=Math.max(maxX,X); maxY=Math.max(maxY,Y);
+  }
+  return {x:minX,y:minY,w:maxX-minX,h:maxY-minY};
+}
+let _loopSig=null;
+function drawLoopOverlay(){
+  const svg=$("score").querySelector("svg"); if(!svg) return;
+  const r=loopRange();
+  const sig=r?r[0]+":"+r[1]:"none";
+  const existing=svg.querySelector("#loopOverlay");
+  if(existing && _loopSig===sig) return;          // unchanged + still drawn -> skip (no per-step flicker)
+  if(existing) existing.remove();
+  _loopSig=sig;
+  if(!r) return;
+  const g=document.createElementNS(SVGNS,"g"); g.id="loopOverlay";
+  for(const el of svg.querySelectorAll(".measure")){
+    const idx=measureIndexById[el.getAttribute("data-id")];
+    if(idx===undefined || idx<r[0] || idx>r[1]) continue;
+    const b=bboxInRoot(el); if(!b) continue;
+    const rect=document.createElementNS(SVGNS,"rect");
+    const padY=22;
+    rect.setAttribute("x",b.x-2); rect.setAttribute("y",b.y-padY);
+    rect.setAttribute("width",b.w+4); rect.setAttribute("height",b.h+padY*2);
+    rect.setAttribute("rx","6");
+    rect.setAttribute("class","loopband"+((idx===r[0]||idx===r[1])?" edge":""));
+    g.appendChild(rect);
+  }
+  svg.insertBefore(g, svg.firstChild);   // behind the notes
+}
+
+/* ===================== loading ========================================= */
+function setTitle(name){ const t=$("songTitle"); t.textContent=name||"loaded score"; t.classList.toggle("empty",!name); }
+
+function loadParsed(name){
+  buildModel();
+  if(!steps.length){ $("coach").innerHTML='<span style="color:var(--red)">No playable notes found in that file.</span>'; return; }
+  loaded=true;
+  $("scoreWrap").classList.remove("empty"); $("drop").classList.add("hidden");
+  $("ctrls").classList.remove("hidden");
+  renderScore();
+  clearLoop(); setHand(hand);
+  seekStep(0);
+  setTitle(name);
+  persistSong();
+}
+
+function loadXMLString(xml,name){
+  whenReady(()=>{ try{ tk.loadData(xml); lastXML=xml; lastIsZip=false; loadParsed(name); }
+    catch(e){ $("coach").innerHTML='<span style="color:var(--red)">Could not parse that MusicXML.</span>'; } });
+}
+function loadZip(buf,name){
+  whenReady(()=>{ try{
+    // loadZipDataBuffer wants a raw ArrayBuffer (not a typed-array view) and returns false on failure
+    if(!tk.loadZipDataBuffer(buf, buf.byteLength)) throw new Error("zip not loaded");
+    lastZipBuf=buf; lastIsZip=true; lastXML=null; loadParsed(name);
+  } catch(e){ $("coach").innerHTML='<span style="color:var(--red)">Could not read that .mxl archive.</span>'; } });
+}
+function handleFile(f){
+  if(!f) return;
+  lastLib=null;                         // a one-off local file, not a library item
+  const name=f.name.replace(/\.(musicxml|xml|mxl)$/i,"");
+  if(/\.mxl$/i.test(f.name)){ const r=new FileReader(); r.onload=()=>loadZip(r.result,name); r.readAsArrayBuffer(f); }
+  else{ const r=new FileReader(); r.onload=()=>loadXMLString(r.result,name); r.readAsText(f); }
+}
+$("loadBtn").addEventListener("click",()=>$("file").click());
+$("file").addEventListener("change",e=>handleFile(e.target.files[0]));
+
+/* ---- server-side song library (shared across every device on the LAN) ---- */
+async function loadLibrary(){
+  if(!API) return;                      // only when served over http
+  try{
+    const r=await fetch(API+"/songs",{cache:"no-store"}); if(!r.ok) return;
+    const j=await r.json(); const sel=$("library");
+    if(!j.songs || !j.songs.length){ sel.classList.add("hidden"); return; }
+    sel.innerHTML="";
+    const def=document.createElement("option");
+    def.value=""; def.textContent="▾ from server ("+j.songs.length+")"; sel.appendChild(def);
+    for(const f of j.songs){
+      const o=document.createElement("option");
+      o.value=f; o.textContent=f.replace(/\.(musicxml|xml|mxl)$/i,""); sel.appendChild(o);
+    }
+    if(lastLib) sel.value=lastLib;
+    sel.classList.remove("hidden");
+  }catch(e){}
+}
+function loadFromLibrary(file){
+  if(!API||!file) return;
+  const url=API+"/song?file="+encodeURIComponent(file);
+  const name=file.replace(/\.(musicxml|xml|mxl)$/i,"");
+  if(/\.mxl$/i.test(file)){
+    fetch(url).then(r=>{ if(!r.ok) throw 0; return r.arrayBuffer(); }).then(buf=>{ lastLib=file; loadZip(buf,name); })
+      .catch(()=>{ $("coach").innerHTML='<span style="color:var(--red)">Could not load that score from the server.</span>'; });
+  }else{
+    fetch(url).then(r=>{ if(!r.ok) throw 0; return r.text(); }).then(txt=>{ lastLib=file; loadXMLString(txt,name); })
+      .catch(()=>{ $("coach").innerHTML='<span style="color:var(--red)">Could not load that score from the server.</span>'; });
+  }
+}
+$("library").addEventListener("change",e=>{ if(e.target.value) loadFromLibrary(e.target.value); });
+// drag & drop onto the score area
+const sw=$("scoreWrap");
+["dragenter","dragover"].forEach(ev=>sw.addEventListener(ev,e=>{ e.preventDefault(); $("drop").classList.add("over"); }));
+["dragleave","drop"].forEach(ev=>sw.addEventListener(ev,e=>{ e.preventDefault(); $("drop").classList.remove("over"); }));
+sw.addEventListener("drop",e=>{ const f=e.dataTransfer.files[0]; if(f) handleFile(f); });
+
+/* keep last song across reloads (local only; XML text or zip as base64) */
+function persistSong(){
+  try{
+    const meta={name:$("songTitle").textContent, scale, hand, lib:lastLib||null};
+    localStorage.setItem("play_meta",JSON.stringify(meta));
+    if(lastLib) localStorage.removeItem("play_xml");                              // server-backed: just remember the name
+    else if(!lastIsZip && lastXML && lastXML.length<4_000_000) localStorage.setItem("play_xml",lastXML);
+    else localStorage.removeItem("play_xml");                                     // skip giant / zip payloads
+  }catch(e){}
+}
+function restoreSong(){
+  let meta={}; try{ meta=JSON.parse(localStorage.getItem("play_meta")||"{}"); }catch(e){}
+  if(meta.hand) hand=meta.hand;
+  if(meta.lib && API){ lastLib=meta.lib; loadFromLibrary(meta.lib); return; }     // re-fetch from server
+  const xml=localStorage.getItem("play_xml");
+  if(xml){ loadXMLString(xml,meta.name); }
+}
+
+/* ===================== practice engine ================================= */
+let hand="B";                         // "L" | "B" | "R"
+let stepIdx=0, pressed=new Set();
+let loopA=null, loopB=null, loopOn=false;   // measure indices
+const staffActive=s=> hand==="B" ? true : (hand==="R" ? s===1 : s>=2);
+function requiredMidis(step){ const out=new Set(); for(const nt of step.notes) if(staffActive(nt.staff)) out.add(nt.midi); return out; }
+
+function loopRange(){
+  if(!loopOn || loopA==null || loopB==null) return null;
+  const a=Math.min(loopA,loopB), b=Math.max(loopA,loopB);
+  return [a,b];
+}
+function highlightStep(){
+  const score=$("score");
+  score.querySelectorAll(".note.cur,.note.cur2").forEach(e=>e.classList.remove("cur","cur2"));
+  const step=steps[stepIdx]; if(!step) return;
+  let first=null;
+  for(const nt of step.notes){
+    const el=score.querySelector('[data-id="'+nt.id+'"]');
+    if(!el) continue;
+    el.classList.add(staffActive(nt.staff)?"cur":"cur2");
+    if(staffActive(nt.staff) && !first) first=el;
+  }
+  if(first){
+    const cr=first.getBoundingClientRect(), pr=sw.getBoundingClientRect();
+    sw.scrollTo({top: sw.scrollTop + (cr.top+cr.height/2) - (pr.top+pr.height/2), behavior:"smooth"});
+  }
+  showTargetKeys([...requiredMidis(step)]);
+}
+function markDone(step){
+  const score=$("score");
+  for(const nt of step.notes){ if(!staffActive(nt.staff)) continue;
+    const el=score.querySelector('[data-id="'+nt.id+'"]'); if(el){ el.classList.remove("cur"); el.classList.add("done"); } }
+}
+function clearDone(){ $("score").querySelectorAll(".note.done").forEach(e=>e.classList.remove("done")); }
+
+function measLabel(i){ const m=measures[i]; return "m."+(m?m.n:(i+1)); }
+function updateMeasureUI(){
+  const step=steps[stepIdx];
+  $("measLabel").textContent = step ? measLabel(step.m) : "—";
+  const r=loopRange();
+  const haveA=loopA!=null, haveB=loopB!=null;
+  // range pill
+  $("loopLabel").textContent = (haveA||haveB)
+    ? measLabel(haveA?loopA:loopB)+"–"+measLabel(haveB?loopB:loopA)
+    : "none";
+  $("loopLabel").classList.toggle("on",!!r);
+  // button states
+  $("setA").classList.toggle("on",haveA);
+  $("setB").classList.toggle("on",haveB);
+  $("loopToggle").classList.toggle("on",loopOn);
+  $("loopToggle").textContent = "loop: "+(loopOn?"on":"off");
+  // contextual hint
+  const h=$("hint"); h.classList.remove("hidden");
+  if(!haveA && !haveB){
+    h.innerHTML='<b>Repeat a passage:</b> step to a bar with <span class="k">◀ m</span> / <span class="k">m ▶</span>, press <span class="k">⟮ start</span>, step to the last bar, press <span class="k">end ⟯</span>. The shaded bars repeat until you nail them.';
+  } else if(haveA && !haveB){
+    h.innerHTML='Start set at <b>'+measLabel(loopA)+'</b>. Now step to the <b>last</b> bar of the passage and press <span class="k">end ⟯</span>.';
+  } else if(r){
+    h.innerHTML='Looping <b>'+measLabel(r[0])+'–'+measLabel(r[1])+'</b> (shaded). Play through — it jumps back automatically. <span class="k">loop: on</span> pauses it · <span class="k">clear</span> removes it.';
+  } else {
+    h.innerHTML='Loop <b>'+measLabel(Math.min(loopA,loopB))+'–'+measLabel(Math.max(loopA,loopB))+'</b> is paused. Press <span class="k">loop: off</span> to resume.';
+  }
+  drawLoopOverlay();
+}
+
+function coachForStep(){
+  const step=steps[stepIdx]; if(!step){ $("coach").textContent="end of piece — ⟲ restart"; return; }
+  const req=[...requiredMidis(step)];
+  if(!req.length){ $("coach").innerHTML=`${measLabel(step.m)} · resting (${hand==="R"?"left":"right"} hand) — keep going`; return; }
+  const names=req.sort((a,b)=>a-b).map(midiName).join(" · ");
+  $("coach").innerHTML=`${measLabel(step.m)} · play <span class="nm">${names}</span>`;
+}
+
+function pastLoop(idx){ const r=loopRange(); if(!r) return false; const s=steps[idx]; return !s || s.m>r[1]; }
+function loopStartStep(){ const r=loopRange(); if(!r) return 0; let mi=r[0],i;
+  while((i=measureFirstStep[mi])===undefined && mi<=r[1]) mi++; return i??0; }
+function showEnd(){
+  $("score").querySelectorAll(".note.cur,.note.cur2").forEach(e=>e.classList.remove("cur","cur2"));
+  clearKeyClass("target");
+  $("coach").innerHTML='<span class="ok">✓ reached the end</span> — ⟲ restart, or set a loop';
+  updateMeasureUI();
+}
+let seeking=false;   // explicit navigation shouldn't get yanked around by the active loop
+function enterStep(){
+  pressed.clear();
+  let guard=0;
+  while(true){
+    if(!seeking && pastLoop(stepIdx)){ const r=loopRange();
+      if(r){ stepIdx=loopStartStep(); clearDone(); } else { showEnd(); return; } }
+    if(stepIdx>=steps.length){ showEnd(); return; }
+    if(requiredMidis(steps[stepIdx]).size>0) break;     // auto-skip steps idle for the active hand
+    stepIdx++; if(++guard>steps.length+2){ break; }
+  }
+  highlightStep(); coachForStep(); updateMeasureUI();
+}
+function advance(){
+  const step=steps[stepIdx]; if(step) markDone(step);
+  stepIdx++;
+  enterStep();
+}
+
+function seekStep(i){ stepIdx=Math.max(0,Math.min(i,steps.length-1)); clearDone();
+  seeking=true; enterStep(); seeking=false; }
+function seekMeasure(mi){ mi=Math.max(0,Math.min(mi,measures.length-1));
+  let i=measureFirstStep[mi];
+  while(i===undefined && mi<measures.length){ mi++; i=measureFirstStep[mi]; }   // skip empty measures
+  if(i===undefined) return; seekStep(i);
+}
+// the measure the cursor is in (or the last measure when sitting on the end state)
+function curMeasure(){ const s=steps[stepIdx]; return s ? s.m : (steps.length?steps[steps.length-1].m:0); }
+// step to an adjacent bar that actually moves the cursor (skips empty/idle bars; survives the end state)
+function gotoAdjacentMeasure(dir){
+  if(!steps.length) return;
+  const startIdx=Math.min(stepIdx,steps.length-1), cm=curMeasure();
+  if(dir<0){
+    seekMeasure(cm);                 // first hop back to the current bar's start...
+    if(stepIdx<startIdx) return;     // ...if that already moved us, done
+  }
+  const cand=Object.keys(measureFirstStep).map(Number)
+    .filter(m => dir<0 ? m<cm : m>cm)
+    .sort((a,b)=> dir<0 ? b-a : a-b);
+  for(const m of cand){ seekMeasure(m); if(dir<0 ? stepIdx<startIdx : stepIdx>startIdx) return; }
+}
+
+function handlePlay(midi){
+  if(playing) return;               // ignore input while the score is playing itself
+  flashKey(midi);
+  if(!loaded || !steps[stepIdx]) return;
+  const req=requiredMidis(steps[stepIdx]);
+  if(!req.size) return;
+  pressed.add(midi);
+  // satisfied when every required note has been pressed since entering this step
+  for(const need of req) if(!pressed.has(need)) return;
+  // mark the matched keys briefly + advance
+  advance();
+}
+
+/* ===================== listen / playback ============================== */
+/* Synthesise a piano-ish tone with Web Audio (offline, no samples). */
+let _actx=null;
+function audioCtx(){ const A=window.AudioContext||window.webkitAudioContext; if(!A) return null;
+  if(!_actx) _actx=new A(); return _actx; }
+function playTone(midi){
+  let ac; try{ ac=audioCtx(); }catch(e){ return; } if(!ac) return;
+  const now=ac.currentTime, f=440*Math.pow(2,(midi-69)/12);
+  const out=ac.createGain(); out.connect(ac.destination);
+  out.gain.setValueAtTime(0.0001, now);
+  out.gain.exponentialRampToValueAtTime(0.25, now+0.006);   // fast attack
+  out.gain.exponentialRampToValueAtTime(0.0001, now+1.7);   // decay like a struck string
+  [[1,1],[2,0.5],[3,0.22]].forEach(([mult,amp])=>{          // a few harmonics for body
+    const o=ac.createOscillator(); o.type="sine"; o.frequency.value=f*mult;
+    const g=ac.createGain(); g.gain.value=amp;
+    o.connect(g); g.connect(out); o.start(now); o.stop(now+1.75);
+  });
+}
+function strikeKey(m){ const k=keyEl(m); if(!k) return; k.classList.add("hit"); setTimeout(()=>k.classList.remove("hit"),180); }
+
+let playing=false, playTimer=null, playSpeed=parseFloat(localStorage.getItem("play_speed")||"1");
+function stopPlay(){
+  if(!playing && !playTimer) return;
+  playing=false; clearTimeout(playTimer); playTimer=null;
+  $("playBtn").textContent="▶ listen"; $("playBtn").classList.remove("on");
+  if(loaded){ clearDone(); enterStep(); }      // hand control back to practice at the current spot
+}
+function startPlay(){
+  if(!loaded || !steps.length){ return; }
+  if(playing){ stopPlay(); return; }
+  try{ const ac=audioCtx(); if(ac && ac.resume) ac.resume(); }catch(e){}   // unlock audio on the user gesture (iOS)
+  const r=loopRange();
+  const lo = r ? loopStartStep() : 0;
+  let hi = steps.length-1;
+  if(r){ hi=lo; for(let i=lo;i<steps.length;i++){ if(steps[i].m>=r[0] && steps[i].m<=r[1]) hi=i; else if(steps[i].m>r[1]) break; } }
+  const looping = !!r;
+  if(stepIdx<lo || stepIdx>hi) stepIdx=lo;
+  playing=true; $("playBtn").textContent="⏸ stop"; $("playBtn").classList.add("on");
+  tickPlay(lo,hi,looping);
+}
+function tickPlay(lo,hi,looping){
+  if(!playing) return;
+  const step=steps[stepIdx]; if(!step){ stopPlay(); return; }
+  highlightStep(); coachForStep(); updateMeasureUI();      // cursor + lit keys + scroll (reuses practice visuals)
+  for(const m of requiredMidis(step)){ playTone(m); strikeKey(m); }   // hear + flash the active-hand notes
+  let dur;
+  if(stepIdx>=hi){ dur = 650; }                            // tail on the last step
+  else { dur = Math.max(110, steps[stepIdx+1].tstamp - step.tstamp); }
+  playTimer=setTimeout(()=>{
+    if(!playing) return;
+    if(stepIdx>=hi){ if(looping){ stepIdx=lo; clearDone(); tickPlay(lo,hi,looping); } else { stopPlay(); } return; }
+    stepIdx++; tickPlay(lo,hi,looping);
+  }, dur/playSpeed);
+}
+
+/* ===================== controls ======================================== */
+function setHand(h){ stopPlay(); hand=h;
+  $("handSeg").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.hand===h));
+  if(loaded){ clearDone(); enterStep(); persistSong(); }
+}
+$("handSeg").addEventListener("click",e=>{ const b=e.target.closest("button"); if(b) setHand(b.dataset.hand); });
+$("prevM").addEventListener("click",()=>{ stopPlay(); gotoAdjacentMeasure(-1); });
+$("nextM").addEventListener("click",()=>{ stopPlay(); gotoAdjacentMeasure(1); });
+// "start" just marks the bar and pauses looping so you can scrub freely to the end bar
+$("setA").addEventListener("click",()=>{ stopPlay(); const cur=steps[stepIdx]; if(cur){ loopA=cur.m; loopOn=false; updateMeasureUI(); } });
+// "end" marks the bar, activates the loop, and drops you at the loop's first bar
+$("setB").addEventListener("click",()=>{ stopPlay(); const cur=steps[stepIdx]; if(cur){ loopB=cur.m; if(loopA==null)loopA=cur.m; loopOn=true; seekMeasure(Math.min(loopA,loopB)); updateMeasureUI(); } });
+$("loopToggle").addEventListener("click",()=>{ stopPlay(); if(loopA==null&&loopB==null) return; loopOn=!loopOn; updateMeasureUI(); });
+$("loopClear").addEventListener("click",()=>{ stopPlay(); clearLoop(); });
+function clearLoop(){ loopA=loopB=null; loopOn=false; updateMeasureUI(); }
+$("restart").addEventListener("click",()=>{ stopPlay(); const r=loopRange(); seekMeasure(r?r[0]:0); });
+$("playBtn").addEventListener("click",startPlay);
+const SPEEDS=[1,0.75,0.5];
+$("speed").textContent=(playSpeed+"×");
+$("speed").addEventListener("click",()=>{ const i=(SPEEDS.indexOf(playSpeed)+1)%SPEEDS.length; playSpeed=SPEEDS[i];
+  localStorage.setItem("play_speed",playSpeed); $("speed").textContent=playSpeed+"×"; });
+$("zoomIn").addEventListener("click",()=>setScale(scale+6));
+$("zoomOut").addEventListener("click",()=>setScale(scale-6));
+function setScale(s){ stopPlay(); scale=Math.max(24,Math.min(72,s)); localStorage.setItem("play_scale",scale); if(loaded){ renderScore(); enterStep(); } }
+let keysVisible=localStorage.getItem("play_keys")!=="0";
+function setKeys(on){ keysVisible=on; localStorage.setItem("play_keys",on?"1":"0");
+  $("pianoWrap").classList.toggle("hidden",!on); $("keysToggle").textContent=on?"hide keys":"show keys"; }
+$("keysToggle").addEventListener("click",()=>setKeys(!keysVisible));
+
+/* ===================== init ============================================ */
+buildPiano(); setKeys(keysVisible); updateInputStatus();
+connectBridge(); pollBridge(); loadLibrary();
+whenReady(()=>{ restoreSong(); });
+let rt; window.addEventListener("resize",()=>{ clearTimeout(rt); rt=setTimeout(()=>{ if(loaded){ renderScore(); enterStep(); } },150); });
+</script>
+</body>
+</html>
